@@ -22,7 +22,7 @@
       padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     header h1 { margin: 0; font-size: 15px; font-weight: 700; }
-    .container { max-width: 1040px; margin: 0 auto; padding: 12px; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 12px; }
     .grid-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
     @media (max-width: 640px) { .grid-kpi { grid-template-columns: repeat(2, 1fr); } }
     .card {
@@ -31,15 +31,22 @@
     }
     .kpi-val { font-size: 17px; font-weight: 700; margin-top: 3px; }
     .muted { color: var(--muted); font-size: 12px; }
+    .field-label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field { flex: 1; min-width: 130px; display: flex; flex-direction: column; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     input, select, button, textarea {
       font: inherit; border-radius: 8px; border: 1px solid var(--border); padding: 9px 10px;
     }
-    input, select, textarea { background: #fff; color: var(--text); flex: 1; min-width: 120px; }
+    input, select, textarea { background: #fff; color: var(--text); width: 100%; }
+    .row > input, .row > select, .row > button { flex: 1; min-width: 120px; width: auto; }
     button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
     button.secondary { background: #e2e8f0; color: var(--text); }
     button.accent { background: var(--accent); }
     button.danger { background: var(--danger); }
+    .surgery-box {
+      border: 1px dashed #cbd5e1; background: #f8fafc; border-radius: 10px;
+      padding: 10px; margin-bottom: 8px;
+    }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip {
       border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
@@ -59,9 +66,9 @@
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
       border-top: 1px solid var(--border); display: flex;
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 20;
+      padding: 6px 2px calc(6px + env(safe-area-inset-bottom)); z-index: 20;
     }
-    nav.bottom button { background: transparent; color: var(--muted); flex: 1; padding: 8px 2px; font-size: 11px; }
+    nav.bottom button { background: transparent; color: var(--muted); flex: 1; padding: 8px 2px; font-size: 10px; }
     nav.bottom button.active { color: var(--accent); background: #f0f9ff; }
     .hidden { display: none; }
     details summary { cursor: pointer; font-weight: 600; }
@@ -102,6 +109,7 @@
             <option value="BV3">Bệnh viện 3</option>
             <option value="BV4">Bệnh viện 4</option>
             <option value="BV5">Bệnh viện 5</option>
+            <option value="EXT_POOL">Kho ngoài (Cơ số vô hạn - không trừ tồn)</option>
           </select>
           <select id="stockSource" onchange="render()">
             <option value="ALL">Mọi nguồn (Cty + Mượn + Dự phòng)</option>
@@ -123,6 +131,9 @@
             <option value="L">Trái (1)</option>
             <option value="N">Không phân biệt</option>
           </select>
+          <select id="filterVal" onchange="render()">
+            <option value="">Mọi số lỗ / chiều dài</option>
+          </select>
         </div>
         <div class="row" style="margin-bottom:0;">
           <label class="muted" style="display:flex;align-items:center;gap:6px;">
@@ -140,60 +151,169 @@
         <h3 style="margin:0 0 10px;">Phiếu Kho tổng · Cơ số · Mượn · Dự phòng · Điều chuyển · Xuất mổ</h3>
         <form onsubmit="submitTx(event)">
           <div class="row">
-            <select id="txType" onchange="onTxTypeChange()" required>
-              <option value="IN_COMPANY">Nhập từ công ty (vào Kho tổng)</option>
-              <option value="REPLENISH_PAR">Nhận bù cơ số từ Cty (tự ghi nợ nếu thiếu)</option>
-              <option value="DEBT_ADD">Ghi nhận công ty nợ thêm cơ số</option>
-              <option value="DEBT_PAY">Công ty trả nợ cơ số (vào Kho tổng)</option>
-              <option value="BORROW">Mượn đồng nghiệp (vào Kho tổng)</option>
-              <option value="IN_BACKUP">Nhập hàng dự phòng (vào Kho tổng)</option>
-              <option value="TRANSFER">Điều chuyển: Kho tổng → Bệnh viện</option>
-              <option value="OUT">Xuất mổ (FEFO)</option>
-              <option value="RETURN_HOSP">Trả từ Bệnh viện → Kho tổng</option>
-              <option value="RETURN_BORROW">Trả hàng mượn cho đồng nghiệp</option>
-              <option value="RETURN_BACKUP">Trả hàng dự phòng</option>
-            </select>
-            <select id="txLoc">
-              <option value="MAIN">Kho tổng</option>
-              <option value="BV1">Bệnh viện 1</option>
-              <option value="BV2">Bệnh viện 2</option>
-              <option value="BV3">Bệnh viện 3</option>
-              <option value="BV4">Bệnh viện 4</option>
-              <option value="BV5">Bệnh viện 5</option>
-            </select>
-            <select id="txTargetLoc" class="hidden">
-              <option value="BV1">→ Bệnh viện 1</option>
-              <option value="BV2">→ Bệnh viện 2</option>
-              <option value="BV3">→ Bệnh viện 3</option>
-              <option value="BV4">→ Bệnh viện 4</option>
-              <option value="BV5">→ Bệnh viện 5</option>
-            </select>
+            <div class="field">
+              <label class="field-label">Loại phiếu</label>
+              <select id="txType" onchange="onTxTypeChange()" required>
+                <option value="IN_COMPANY">Nhập từ công ty (vào Kho tổng)</option>
+                <option value="REPLENISH_PAR">Nhận bù cơ số từ Cty (tự ghi nợ nếu thiếu)</option>
+                <option value="DEBT_ADD">Ghi nhận công ty nợ thêm cơ số</option>
+                <option value="DEBT_PAY">Công ty trả nợ cơ số (vào Kho tổng)</option>
+                <option value="BORROW">Mượn đồng nghiệp (vào Kho tổng)</option>
+                <option value="IN_BACKUP">Nhập hàng dự phòng (vào Kho tổng)</option>
+                <option value="TRANSFER">Điều chuyển: Kho tổng → Bệnh viện</option>
+                <option value="OUT">Xuất mổ (FEFO / Cơ số vô hạn)</option>
+                <option value="RETURN_HOSP">Trả từ Bệnh viện → Kho tổng</option>
+                <option value="RETURN_BORROW">Trả hàng mượn cho đồng nghiệp</option>
+                <option value="RETURN_BACKUP">Trả hàng dự phòng</option>
+              </select>
+            </div>
+            <div class="field" id="txOutModeWrap">
+              <label class="field-label">Nguồn xuất mổ</label>
+              <select id="txOutMode" onchange="onOutModeChange()">
+                <option value="OWN">Hàng của mình (trừ tồn kho)</option>
+                <option value="EXTERNAL_UNLIMITED">Kho ngoài · Cơ số vô hạn (không trừ tồn)</option>
+              </select>
+            </div>
+            <div class="field" id="txLocWrap">
+              <label class="field-label">Kho / Bệnh viện</label>
+              <select id="txLoc">
+                <option value="MAIN">Kho tổng</option>
+                <option value="BV1">Bệnh viện 1</option>
+                <option value="BV2">Bệnh viện 2</option>
+                <option value="BV3">Bệnh viện 3</option>
+                <option value="BV4">Bệnh viện 4</option>
+                <option value="BV5">Bệnh viện 5</option>
+              </select>
+            </div>
+            <div class="field" id="txTargetLocWrap">
+              <label class="field-label">Bệnh viện nhận</label>
+              <select id="txTargetLoc">
+                <option value="BV1">→ Bệnh viện 1</option>
+                <option value="BV2">→ Bệnh viện 2</option>
+                <option value="BV3">→ Bệnh viện 3</option>
+                <option value="BV4">→ Bệnh viện 4</option>
+                <option value="BV5">→ Bệnh viện 5</option>
+              </select>
+            </div>
           </div>
+
+          <div class="row hidden" id="txExtHelperRow">
+            <div class="field">
+              <label class="field-label">Người hỗ trợ cơ số (Kho ngoài)</label>
+              <select id="txExtHolder">
+                <option value="">-- Chọn người hỗ trợ --</option>
+                <option value="Hậu">Hậu</option>
+                <option value="Nghi">Nghi</option>
+                <option value="Hào">Hào</option>
+                <option value="Hồng">Hồng</option>
+                <option value="Lee">Lee</option>
+                <option value="Quí">Quí</option>
+                <option value="Huấn">Huấn</option>
+                <option value="Toàn">Toàn</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Bệnh viện mổ (tùy chọn)</label>
+              <select id="txExtHosp">
+                <option value="">Không ghi BV</option>
+                <option value="BV1">Bệnh viện 1</option>
+                <option value="BV2">Bệnh viện 2</option>
+                <option value="BV3">Bệnh viện 3</option>
+                <option value="BV4">Bệnh viện 4</option>
+                <option value="BV5">Bệnh viện 5</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Thông tin riêng cho phiếu Xuất mổ: Bác sĩ, Khoa, Thời gian mổ, Ngày lễ/Tết & Hệ số -->
+          <div class="surgery-box hidden" id="txSurgeryMetaBox">
+            <div class="field-label" style="color:var(--primary);margin-bottom:6px;">Thông tin ca mổ &amp; hệ số tính tiền công ca</div>
+            <div class="row">
+              <div class="field">
+                <label class="field-label">Bác sĩ mổ</label>
+                <input id="txDoctor" list="doctorList" placeholder="Nhập tên bác sĩ..." />
+                <datalist id="doctorList"></datalist>
+              </div>
+              <div class="field">
+                <label class="field-label">Khoa</label>
+                <input id="txDept" list="deptList" placeholder="VD: Chấn thương chỉnh hình..." />
+                <datalist id="deptList"></datalist>
+              </div>
+              <div class="field">
+                <label class="field-label">Giờ bắt đầu</label>
+                <input type="time" id="txStartTime" onchange="recalcMultiplierSuggestion()" />
+              </div>
+              <div class="field">
+                <label class="field-label">Giờ kết thúc</label>
+                <input type="time" id="txEndTime" onchange="recalcMultiplierSuggestion()" />
+              </div>
+            </div>
+            <div class="row" style="margin-bottom:4px;">
+              <div class="field">
+                <label class="field-label">Loại ngày mổ</label>
+                <select id="txDayType" onchange="onDayTypeChange()">
+                  <option value="NORMAL">Ngày thường</option>
+                  <option value="SUNDAY">Chủ nhật (mặc định ×2)</option>
+                  <option value="HOLIDAY">Ngày lễ (tùy chọn ×2 / ×3)</option>
+                  <option value="TET">Ngày tết (tùy chọn ×2 / ×3)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label">Hệ số tiền công ca</label>
+                <select id="txMult" onchange="updateSurgeryRuleHint()">
+                  <option value="1">×1 (Bình thường)</option>
+                  <option value="2">×2 (Nhân 2 công ca)</option>
+                  <option value="3">×3 (Nhân 3 công ca)</option>
+                </select>
+              </div>
+            </div>
+            <div id="surgeryRuleHint" class="muted"></div>
+          </div>
+
           <div class="row">
-            <select id="txGroup" onchange="populateVariantSelect()" required></select>
+            <div class="field" style="flex:2;min-width:220px;">
+              <label class="field-label">Tên sản phẩm</label>
+              <select id="txGroup" onchange="onGroupChange()" required></select>
+            </div>
+            <div class="field" id="txSideWrap">
+              <label class="field-label">Bên</label>
+              <select id="txSide" onchange="populateSizeOptions()">
+                <option value="">Tất cả bên</option>
+                <option value="R">Phải (0)</option>
+                <option value="L">Trái (1)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" id="txSizeLabel">Số lỗ / Chiều dài</label>
+              <select id="txSizeVal" onchange="syncVariantFromSelection()" required></select>
+            </div>
           </div>
+
           <div class="row">
-            <select id="txSide" onchange="populateVariantSelect()">
-              <option value="">Mọi bên</option>
-              <option value="R">Phải (0)</option>
-              <option value="L">Trái (1)</option>
-              <option value="N">Không phân biệt</option>
-            </select>
-            <select id="txVariant" onchange="updateParHint()" required></select>
+            <div class="field" style="flex:2;min-width:220px;">
+              <label class="field-label">Mã SKU tự khớp</label>
+              <select id="txVariant" onchange="updateParHint()" required></select>
+            </div>
+            <div class="field">
+              <label class="field-label">Số lượng</label>
+              <input type="number" id="txQty" min="1" placeholder="Số lượng" required />
+            </div>
+            <div class="field">
+              <label class="field-label">Ngày giao dịch</label>
+              <input type="date" id="txDate" required title="Ngày giao dịch" onchange="onTxDateChange()" />
+            </div>
           </div>
+
           <div id="parHint" class="muted" style="margin-bottom:8px;"></div>
+
           <div class="row">
-            <input type="number" id="txQty" min="1" placeholder="Số lượng" required />
             <button type="button" id="btnFillGap" class="secondary hidden" onclick="fillParGap()">Điền đủ cơ số</button>
-            <input type="date" id="txDate" required title="Ngày giao dịch" />
-          </div>
-          <div class="row">
             <input id="txLot" placeholder="Số lô (Lot - tùy chọn)" />
             <input type="date" id="txExp" title="Hạn sử dụng" />
           </div>
           <div class="row">
             <input id="txOrderId" placeholder="Mã đơn / Ca mổ (VD: CA-01, tên BN...)" />
-            <input id="txPartner" placeholder="Ghi chú nợ / Đồng nghiệp / BS" />
+            <input id="txPartner" placeholder="Ghi chú thêm / Đồng nghiệp" />
             <button type="submit" class="accent">Lưu phiếu</button>
           </div>
         </form>
@@ -204,7 +324,7 @@
         <div style="overflow:auto;">
           <table>
             <thead>
-              <tr><th>Ngày</th><th>Loại</th><th>Kho/BV</th><th>Mã &amp; Quy cách</th><th>SL</th><th>Đơn / Lot</th></tr>
+              <tr><th>Ngày</th><th>Loại</th><th>Kho/BV</th><th>Mã &amp; Quy cách</th><th>SL</th><th>Đơn / Bác sĩ / Khoa</th></tr>
             </thead>
             <tbody id="txBody"></tbody>
           </table>
@@ -212,7 +332,67 @@
       </div>
     </section>
 
-    <!-- TAB 3: HÓA ĐƠN -->
+    <!-- TAB 3: CA NGOÀI (CƠ SỐ VÔ HẠN CỦA CÁC BẠN) -->
+    <section id="tab-extcases" class="hidden">
+      <div class="card no-print">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;">Ca mổ dùng kho cơ số vô hạn (Hậu, Nghi, Hào, Hồng, Lee, Quí, Huấn, Toàn)</h3>
+          <button type="button" onclick="window.print()">In / Lưu PDF</button>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">
+          Kho độc lập với kho tổng &amp; hàng riêng của bạn · Không trừ tồn khi xuất · Vẫn ghi nhận đầy đủ tiền công ca (kể cả khi ca có dùng kèm cơ số của bạn).
+        </div>
+        <div class="row">
+          <select id="extYear" onchange="renderExtCases()"><option value="">Tất cả năm</option></select>
+          <select id="extMonth" onchange="renderExtCases()">
+            <option value="">Tất cả tháng</option>
+            <option value="01">Tháng 01</option><option value="02">Tháng 02</option><option value="03">Tháng 03</option>
+            <option value="04">Tháng 04</option><option value="05">Tháng 05</option><option value="06">Tháng 06</option>
+            <option value="07">Tháng 07</option><option value="08">Tháng 08</option><option value="09">Tháng 09</option>
+            <option value="10">Tháng 10</option><option value="11">Tháng 11</option><option value="12">Tháng 12</option>
+          </select>
+          <select id="extHolderFilter" onchange="renderExtCases()">
+            <option value="">Mọi người hỗ trợ (8 bạn)</option>
+            <option value="Hậu">Hậu</option>
+            <option value="Nghi">Nghi</option>
+            <option value="Hào">Hào</option>
+            <option value="Hồng">Hồng</option>
+            <option value="Lee">Lee</option>
+            <option value="Quí">Quí</option>
+            <option value="Huấn">Huấn</option>
+            <option value="Toàn">Toàn</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-kpi">
+        <div class="card"><div class="muted">Số ca ngoài</div><div class="kpi-val" id="extCases">0</div></div>
+        <div class="card"><div class="muted">Giá trị ca ngoài (đ)</div><div class="kpi-val" id="extRev" style="font-size:13px;">0</div></div>
+        <div class="card"><div class="muted">Tiền công ca ngoài (đ)</div><div class="kpi-val" id="extFee" style="color:var(--ok);font-size:14px;">0</div></div>
+        <div class="card"><div class="muted">Vít rỗng 2.8 (con)</div><div class="kpi-val" id="extCannulated" style="color:var(--accent)">0</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Danh sách ca mổ riêng (Kho cơ số vô hạn)</h3>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Ngày / Giờ</th>
+                <th>Mã đơn / BS / Khoa</th>
+                <th>Người hỗ trợ</th>
+                <th>Chi tiết vật tư (Kho ngoài / Kèm hàng mình)</th>
+                <th class="num">Giá trị ca</th>
+                <th class="num">Tổng công</th>
+              </tr>
+            </thead>
+            <tbody id="extBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HÓA ĐƠN -->
     <section id="tab-invoice" class="hidden">
       <div class="card no-print">
         <h3 style="margin:0 0 8px;">Chọn đơn / ca mổ để xuất hóa đơn</h3>
@@ -225,7 +405,7 @@
       <div id="invoicePreview" class="card inv-box"></div>
     </section>
 
-    <!-- TAB 4: BÁO CÁO -->
+    <!-- TAB 5: BÁO CÁO -->
     <section id="tab-report" class="hidden">
       <div class="card">
         <div class="row">
@@ -251,6 +431,7 @@
             <option value="BV3">Bệnh viện 3</option>
             <option value="BV4">Bệnh viện 4</option>
             <option value="BV5">Bệnh viện 5</option>
+            <option value="EXT_POOL">Kho ngoài (Cơ số vô hạn)</option>
           </select>
         </div>
       </div>
@@ -275,18 +456,18 @@
       <div class="card">
         <h3 style="margin:0 0 8px;">Bảng kê tiền công theo ca mổ</h3>
         <div class="muted" style="margin-bottom:8px;">
-          Công ca: <b>&lt; 23tr = 250.000đ</b> · <b>&ge; 23tr = 350.000đ</b> · Vít rỗng 2.8: <b>+100.000đ/con</b>
+          Công ca gốc: <b>&lt; 23tr = 250.000đ</b> · <b>&ge; 23tr = 350.000đ</b> · Ngày thường trước 07:00 hoặc sau 21:00: <b>×2</b> · Chủ nhật: <b>×2</b> · Lễ/Tết: <b>×2 / ×3</b> · Vít rỗng 2.8: <b>+100.000đ/con</b>
         </div>
         <div style="overflow:auto;">
           <table>
-            <thead><tr><th>Ngày</th><th>BV / Mã đơn</th><th class="num">Giá trị đơn</th><th class="num">Công ca</th><th class="num">Vít rỗng 2.8</th><th class="num">Tổng công</th></tr></thead>
+            <thead><tr><th>Ngày / Giờ</th><th>Mã đơn / BS / Khoa</th><th class="num">Giá trị đơn</th><th class="num">Hệ số &amp; Công ca</th><th class="num">Vít rỗng 2.8</th><th class="num">Tổng công</th></tr></thead>
             <tbody id="repBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 5: CƠ SỔ & NỢ CÔNG TY -->
+    <!-- TAB 6: CƠ SỔ & NỢ CÔNG TY -->
     <section id="tab-par" class="hidden">
       <div class="card">
         <h3 style="margin:0 0 8px;">Thiết lập cơ số &amp; theo dõi công ty nợ</h3>
@@ -308,7 +489,7 @@
       </div>
     </section>
 
-    <!-- TAB 6: DANH MỤC -->
+    <!-- TAB 7: DANH MỤC -->
     <section id="tab-catalog" class="hidden">
       <div class="card">
         <h3 style="margin:0 0 8px;">Thêm nhóm Nẹp / Vít mới (tự sinh dải mã)</h3>
@@ -328,10 +509,10 @@
             </select>
           </div>
           <div class="row">
-            <input type="number" id="gMin" placeholder="Size/lỗ đầu" required />
-            <input type="number" id="gMax" placeholder="Size/lỗ cuối" required />
+            <input type="number" id="gMin" placeholder="Số lỗ / chiều dài đầu" required />
+            <input type="number" id="gMax" placeholder="Số lỗ / chiều dài cuối" required />
             <select id="gStep">
-              <option value="1">Bước 1 (mọi lỗ)</option>
+              <option value="1">Bước 1 (mọi cỡ)</option>
               <option value="2">Bước 2 (chỉ chẵn/lẻ)</option>
             </select>
             <input type="number" id="gPrice" placeholder="Đơn giá (đ)" value="0" min="0" />
@@ -357,6 +538,7 @@
   <nav class="bottom">
     <button id="nav-stock" class="active" onclick="switchTab('stock')">Tồn kho</button>
     <button id="nav-tx" onclick="switchTab('tx')">Xuất/Nhập</button>
+    <button id="nav-extcases" onclick="switchTab('extcases')">Ca ngoài</button>
     <button id="nav-par" onclick="switchTab('par')">Cơ số</button>
     <button id="nav-invoice" onclick="switchTab('invoice')">Hóa đơn</button>
     <button id="nav-report" onclick="switchTab('report')">Báo cáo</button>
@@ -364,8 +546,22 @@
   </nav>
 
   <script>
-    const KEY = "ortho_inv_v7";
-    const LOC_NAMES = { MAIN:"Kho tổng", BV1:"Bệnh viện 1", BV2:"Bệnh viện 2", BV3:"Bệnh viện 3", BV4:"Bệnh viện 4", BV5:"Bệnh viện 5" };
+    const KEY = "ortho_inv_v9";
+    const LOC_NAMES = {
+      MAIN:"Kho tổng",
+      BV1:"Bệnh viện 1",
+      BV2:"Bệnh viện 2",
+      BV3:"Bệnh viện 3",
+      BV4:"Bệnh viện 4",
+      BV5:"Bệnh viện 5",
+      EXT_POOL:"Kho ngoài (Cơ số vô hạn)"
+    };
+    const DAY_TYPE_LABELS = {
+      NORMAL: "Ngày thường",
+      SUNDAY: "Chủ nhật",
+      HOLIDAY: "Ngày lễ",
+      TET: "Ngày tết"
+    };
     const CANNULATED_28_GROUP_ID = "g26";
     const FEE_UNDER_23M = 250000, FEE_OVER_23M = 350000, FEE_PER_CANNULATED_28 = 100000;
 
@@ -431,6 +627,8 @@
     }
 
     let db = safeParse(localStorage.getItem(KEY))
+      || safeParse(localStorage.getItem("ortho_inv_v8"))
+      || safeParse(localStorage.getItem("ortho_inv_v7"))
       || safeParse(localStorage.getItem("ortho_inv_v6"))
       || safeParse(localStorage.getItem("ortho_inv_v5"))
       || safeParse(localStorage.getItem("ortho_inv_v4"))
@@ -452,6 +650,10 @@
       fresh.groups.forEach(g => { if (!gIds.has(g.id)) db.groups.push(g); });
       const vIds = new Set(db.variants.map(v => v.id));
       fresh.variants.forEach(v => { if (!vIds.has(v.id)) db.variants.push(v); });
+      db.groups.forEach(g => {
+        const spec = CATALOG_SPECS.find(s => s.id === g.id);
+        if (spec && !g.unit) g.unit = spec.unit;
+      });
     }
     ensureNewCatalogItems();
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) { console.warn(err); }
@@ -460,11 +662,18 @@
     if (txDateEl) txDateEl.valueAsDate = new Date();
     const repMonthEl = document.getElementById("repMonth");
     if (repMonthEl) repMonthEl.value = new Date().toISOString().slice(5, 7);
+    const extMonthEl = document.getElementById("extMonth");
+    if (extMonthEl) extMonthEl.value = new Date().toISOString().slice(5, 7);
+
+    refreshDoctorDeptDatalists();
     onTxTypeChange();
+    populateFilterValSelect();
     populateReportFilters();
 
     function save() {
       try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) { console.warn(err); }
+      refreshDoctorDeptDatalists();
+      populateFilterValSelect();
       populateReportFilters();
       render();
     }
@@ -472,25 +681,164 @@
     function nearExp(exp) { return exp && ((new Date(exp) - new Date()) / 86400000) <= 180; }
     function getPar(vid) { return Math.max(0, Number(db.parLevels[vid]) || 0); }
     function getDebt(vid) { return Math.max(0, Number(db.companyDebt[vid]) || 0); }
+    function isExtLog(l) { return l.type === "OUT" && (l.outSource === "EXTERNAL_UNLIMITED" || l.loc === "EXT_POOL"); }
+
+    function isSundayDate(dateStr) {
+      if (!dateStr) return false;
+      const parts = dateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+      const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      return d.getUTCDay() === 0;
+    }
+
+    function parseMinutes(hhmm) {
+      if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    // Kiểm tra ca mổ bắt đầu trước 07:00 (420 phút) hoặc kết thúc sau 21:00 (1260 phút)
+    function isOffHoursSurgery(startTime, endTime) {
+      const sMin = parseMinutes(startTime);
+      const eMin = parseMinutes(endTime);
+      const earlyStart = sMin !== null && sMin < 7 * 60;
+      if (earlyStart) return true;
+      if (eMin !== null) {
+        // Nếu có giờ bắt đầu và kết thúc < bắt đầu => kết thúc sang rạng sáng hôm sau (sau 21:00)
+        if (sMin !== null && eMin < sMin) return true;
+        if (eMin > 21 * 60) return true;
+      }
+      return false;
+    }
+
+    function computeSuggestedMultiplier(dateStr, dayType, startTime, endTime) {
+      if (dayType === "TET") return 3;
+      if (dayType === "HOLIDAY") return 2;
+      if (dayType === "SUNDAY") return 2;
+      // Ngày thường
+      if (isOffHoursSurgery(startTime, endTime)) return 2;
+      return 1;
+    }
+
+    function computeCaseFee(subtotal, cannulatedQty, multiplier) {
+      const baseUnit = subtotal >= 23000000 ? FEE_OVER_23M : FEE_UNDER_23M;
+      const mult = Math.max(1, Number(multiplier) || 1);
+      const baseFee = baseUnit * mult;
+      const bonusFee = (Number(cannulatedQty) || 0) * FEE_PER_CANNULATED_28;
+      return { baseUnit, mult, baseFee, bonusFee, totalFee: baseFee + bonusFee };
+    }
+
+    function refreshDoctorDeptDatalists() {
+      const doctors = Array.from(new Set(db.logs.map(l => (l.doctor || "").trim()).filter(Boolean)));
+      const depts = Array.from(new Set(db.logs.map(l => (l.dept || "").trim()).filter(Boolean)));
+      doctorList.innerHTML = doctors.map(d => `<option value="${d.replace(/"/g, "&quot;")}"></option>`).join("");
+      deptList.innerHTML = depts.map(d => `<option value="${d.replace(/"/g, "&quot;")}"></option>`).join("");
+    }
+
+    function onTxDateChange() {
+      if (txType.value !== "OUT") return;
+      if (txDayType.value !== "HOLIDAY" && txDayType.value !== "TET") {
+        txDayType.value = isSundayDate(txDate.value) ? "SUNDAY" : "NORMAL";
+      }
+      recalcMultiplierSuggestion();
+    }
+
+    function onDayTypeChange() {
+      const dt = txDayType.value;
+      if (dt === "TET") txMult.value = "3";
+      else if (dt === "HOLIDAY" || dt === "SUNDAY") txMult.value = "2";
+      else recalcMultiplierSuggestion();
+      updateSurgeryRuleHint();
+    }
+
+    function recalcMultiplierSuggestion() {
+      if (txType.value !== "OUT") return;
+      const dt = txDayType.value;
+      const st = txStartTime.value;
+      const et = txEndTime.value;
+      if (dt === "NORMAL") {
+        txMult.value = isOffHoursSurgery(st, et) ? "2" : "1";
+      } else if (dt === "SUNDAY") {
+        txMult.value = "2";
+      }
+      updateSurgeryRuleHint();
+    }
+
+    function updateSurgeryRuleHint() {
+      if (txType.value !== "OUT") { surgeryRuleHint.textContent = ""; return; }
+      const dt = txDayType.value;
+      const mult = Number(txMult.value) || 1;
+      const st = txStartTime.value;
+      const et = txEndTime.value;
+      const offHours = isOffHoursSurgery(st, et);
+      let reason = "";
+      if (dt === "TET") {
+        reason = `Ngày tết · Đang áp dụng hệ số ×${mult} (có thể chọn ×2 hoặc ×3).`;
+      } else if (dt === "HOLIDAY") {
+        reason = `Ngày lễ · Đang áp dụng hệ số ×${mult} (có thể chọn ×2 hoặc ×3).`;
+      } else if (dt === "SUNDAY") {
+        reason = `Chủ nhật · Mặc định ×2 công ca (hiện chọn ×${mult}).`;
+      } else {
+        reason = offHours
+          ? `Ngày thường (${st || "?"}–${et || "?"}) có giờ trước 07:00 hoặc sau 21:00 → ×${mult} công ca.`
+          : `Ngày thường trong giờ (07:00–21:00) → ×${mult} công ca.`;
+      }
+      surgeryRuleHint.innerHTML = `<span style="color:var(--accent)"><b>Quy tắc công ca:</b> ${reason}</span>`;
+    }
+
+    function populateFilterValSelect() {
+      const cur = filterVal.value;
+      const vals = Array.from(new Set(db.variants.map(v => Number(v.val)).filter(n => !Number.isNaN(n)))).sort((a,b) => a - b);
+      filterVal.innerHTML = `<option value="">Mọi số lỗ / chiều dài</option>` + vals.map(val => {
+        const hasPlate = db.variants.some(v => Number(v.val) === val && db.groups.find(g => g.id === v.groupId)?.kind === "Nẹp");
+        const hasScrew = db.variants.some(v => Number(v.val) === val && db.groups.find(g => g.id === v.groupId)?.kind === "Vít");
+        const suffix = hasPlate && hasScrew ? " (lỗ / mm)" : hasPlate ? " lỗ" : " mm";
+        return `<option value="${val}">${val}${suffix}</option>`;
+      }).join("");
+      if (vals.includes(Number(cur))) filterVal.value = cur;
+    }
 
     function onTxTypeChange() {
       const t = txType.value;
-      txTargetLoc.classList.toggle("hidden", t !== "TRANSFER");
+      const isOut = t === "OUT";
+      const isTransfer = t === "TRANSFER";
+      txOutModeWrap.classList.toggle("hidden", !isOut);
+      txSurgeryMetaBox.classList.toggle("hidden", !isOut);
+      txTargetLocWrap.classList.toggle("hidden", !isTransfer);
+      txTargetLoc.required = isTransfer;
       btnFillGap.classList.toggle("hidden", t !== "REPLENISH_PAR");
+
       if (["IN_COMPANY","REPLENISH_PAR","DEBT_ADD","DEBT_PAY","BORROW","IN_BACKUP","TRANSFER","RETURN_BORROW","RETURN_BACKUP"].includes(t)) {
         txLoc.value = "MAIN";
       }
+      if (!isOut) txOutMode.value = "OWN";
+      else {
+        if (txDayType.value !== "HOLIDAY" && txDayType.value !== "TET") {
+          txDayType.value = isSundayDate(txDate.value) ? "SUNDAY" : "NORMAL";
+        }
+        recalcMultiplierSuggestion();
+      }
+      onOutModeChange();
+    }
+
+    function onOutModeChange() {
+      const isExtOut = txType.value === "OUT" && txOutMode.value === "EXTERNAL_UNLIMITED";
+      txExtHelperRow.classList.toggle("hidden", !isExtOut);
+      txLocWrap.classList.toggle("hidden", isExtOut);
       updateParHint();
     }
 
     function updateParHint() {
       const vid = txVariant.value;
       if (!vid) { parHint.textContent = ""; return; }
+      const isExtOut = txType.value === "OUT" && txOutMode.value === "EXTERNAL_UNLIMITED";
       const totalStock = batchQty(vid, "ALL", "ALL");
       const par = getPar(vid);
       const debt = getDebt(vid);
       const gap = Math.max(0, par - totalStock);
-      parHint.innerHTML = `Tồn tổng: <b>${totalStock}</b> · Cơ số: <b>${par}</b> · Thiếu cơ số: <b>${gap}</b> · Cty đang nợ: <b style="color:var(--danger)">${debt}</b>`;
+      const extCount = db.logs.filter(l => isExtLog(l) && l.variantId === vid).reduce((s,l) => s + Number(l.qty || 0), 0);
+      const extNote = isExtOut ? ` · <span style="color:var(--purple)"><b>Kho ngoài cơ số vô hạn (không trừ tồn)</b> · Đã dùng mã này: <b>${extCount}</b></span>` : "";
+      parHint.innerHTML = `Tồn của bạn: <b>${totalStock}</b> · Cơ số: <b>${par}</b> · Thiếu cơ số: <b>${gap}</b> · Cty đang nợ: <b style="color:var(--danger)">${debt}</b>${extNote}`;
     }
 
     function fillParGap() {
@@ -501,11 +849,12 @@
     }
 
     function switchTab(t) {
-      ["stock","tx","par","invoice","report","catalog"].forEach(x => {
+      ["stock","tx","extcases","par","invoice","report","catalog"].forEach(x => {
         document.getElementById("tab-" + x).classList.toggle("hidden", x !== t);
         document.getElementById("nav-" + x).classList.toggle("active", x === t);
       });
       populateGroupSelect();
+      if (t === "extcases") { populateExtFilters(); renderExtCases(); }
       if (t === "par") renderParTable();
       if (t === "invoice") renderInvoiceTab();
       if (t === "report") { populateReportFilters(); renderReport(); }
@@ -515,19 +864,68 @@
       const cur = txGroup.value;
       txGroup.innerHTML = db.groups.map(g => `<option value="${g.id}">${g.kind}: ${g.name}</option>`).join("");
       if (cur && db.groups.some(g => g.id === cur)) txGroup.value = cur;
-      populateVariantSelect();
+      onGroupChange();
     }
 
-    function populateVariantSelect() {
-      const gid = txGroup.value, side = txSide.value;
-      const list = db.variants.filter(v => v.groupId === gid && (!side || v.side === side));
-      txVariant.innerHTML = list.length
-        ? list.map(v => `<option value="${v.id}">${v.code} — ${v.label}</option>`).join("")
+    function onGroupChange() {
+      const gid = txGroup.value;
+      const g = db.groups.find(x => x.id === gid);
+      const groupVars = db.variants.filter(v => v.groupId === gid);
+      const sides = Array.from(new Set(groupVars.map(v => v.side).filter(s => s && s !== "N")));
+
+      if (sides.length > 0) {
+        txSideWrap.classList.remove("hidden");
+        const sideOpts = [`<option value="">Tất cả bên</option>`];
+        if (sides.includes("R")) sideOpts.push(`<option value="R">Phải (0)</option>`);
+        if (sides.includes("L")) sideOpts.push(`<option value="L">Trái (1)</option>`);
+        const prevSide = txSide.value;
+        txSide.innerHTML = sideOpts.join("");
+        if (sides.includes(prevSide)) txSide.value = prevSide;
+      } else {
+        txSideWrap.classList.add("hidden");
+        txSide.value = "";
+      }
+
+      const isScrew = g?.kind === "Vít" || g?.unit === "mm";
+      txSizeLabel.textContent = isScrew ? "Chiều dài (mm)" : "Số lỗ";
+      populateSizeOptions();
+    }
+
+    function populateSizeOptions() {
+      const gid = txGroup.value;
+      const side = txSide.value;
+      const g = db.groups.find(x => x.id === gid);
+      const unit = g?.unit || (g?.kind === "Vít" ? "mm" : "lỗ");
+      const candidates = db.variants.filter(v => v.groupId === gid && (!side || v.side === side));
+      const vals = Array.from(new Set(candidates.map(v => Number(v.val)))).sort((a,b) => a - b);
+      const prevVal = txSizeVal.value;
+
+      txSizeVal.innerHTML = vals.length
+        ? vals.map(val => `<option value="${val}">${val} ${unit}</option>`).join("")
+        : `<option value="">Không có cỡ</option>`;
+
+      if (vals.includes(Number(prevVal))) txSizeVal.value = prevVal;
+      syncVariantFromSelection();
+    }
+
+    function syncVariantFromSelection() {
+      const gid = txGroup.value;
+      const side = txSide.value;
+      const val = Number(txSizeVal.value);
+      const matches = db.variants.filter(v =>
+        v.groupId === gid &&
+        (!side || v.side === side) &&
+        (Number.isNaN(val) || Number(v.val) === val)
+      );
+
+      txVariant.innerHTML = matches.length
+        ? matches.map(v => `<option value="${v.id}">${v.code} — ${v.label}</option>`).join("")
         : `<option value="">Không có mã phù hợp</option>`;
       updateParHint();
     }
 
     function addBatchQty(vid, loc, source, lot, date, exp, qty) {
+      if (loc === "EXT_POOL") return;
       const normLot = (lot || "").trim();
       const ex = db.batches.find(b => b.variantId === vid && b.loc === loc && b.source === source && (b.lot || "") === normLot);
       if (ex) { ex.qty += qty; ex.importDate = date; if (exp) ex.exp = exp; }
@@ -535,6 +933,7 @@
     }
 
     function deductFEFO(vid, loc, qty, sourceFilter = null) {
+      if (loc === "EXT_POOL") return [];
       const lots = db.batches
         .filter(b => b.variantId === vid && b.loc === loc && b.qty > 0 && (!sourceFilter || b.source === sourceFilter))
         .sort((a,b) => (a.exp || "9999-12-31").localeCompare(b.exp || "9999-12-31"));
@@ -554,11 +953,23 @@
     function submitTx(e) {
       e.preventDefault();
       const vid = txVariant.value;
-      if (!vid) return alert("Chọn mã/size hợp lệ.");
+      if (!vid) return alert("Chọn tên, số lỗ/chiều dài và mã hợp lệ.");
       const type = txType.value, loc = txLoc.value, targetLoc = txTargetLoc.value;
       const qty = Number(txQty.value), date = txDate.value;
       const lot = txLot.value.trim(), exp = txExp.value;
       const orderId = txOrderId.value.trim(), partner = txPartner.value.trim();
+      const isExtOut = type === "OUT" && txOutMode.value === "EXTERNAL_UNLIMITED";
+      const extHolder = isExtOut ? txExtHolder.value : "";
+      const extHosp = isExtOut ? txExtHosp.value : "";
+
+      const doctor = type === "OUT" ? txDoctor.value.trim() : "";
+      const dept = type === "OUT" ? txDept.value.trim() : "";
+      const startTime = type === "OUT" ? txStartTime.value : "";
+      const endTime = type === "OUT" ? txEndTime.value : "";
+      const dayType = type === "OUT" ? txDayType.value : "NORMAL";
+      const feeMultiplier = type === "OUT"
+        ? (Number(txMult.value) || computeSuggestedMultiplier(date, dayType, startTime, endTime))
+        : 1;
 
       const v = db.variants.find(x => x.id === vid);
       const g = v ? db.groups.find(x => x.id === v.groupId) : null;
@@ -602,11 +1013,40 @@
         const taken = deductFEFO(vid, "MAIN", qty, "BACKUP");
         if (!taken) return alert("Hàng dự phòng ở Kho tổng không đủ để trả!");
       } else if (type === "OUT") {
-        const taken = deductFEFO(vid, loc, qty);
-        if (!taken) return alert(`${LOC_NAMES[loc]} không đủ tồn để xuất mổ!`);
+        if (!isExtOut) {
+          const taken = deductFEFO(vid, loc, qty);
+          if (!taken) return alert(`${LOC_NAMES[loc]} không đủ tồn để xuất mổ!`);
+        }
       }
 
-      db.logs.unshift({ id:"l"+Date.now(), type, loc, targetLoc: type==="TRANSFER" ? targetLoc : "", variantId:vid, qty, unitPrice, date, lot, exp, orderId, partner });
+      const finalLoc = isExtOut ? "EXT_POOL" : loc;
+      const combinedPartner = isExtOut
+        ? [extHolder ? `Hỗ trợ: ${extHolder}` : "", extHosp ? `BV: ${LOC_NAMES[extHosp] || extHosp}` : "", partner].filter(Boolean).join(" · ")
+        : partner;
+
+      db.logs.unshift({
+        id:"l"+Date.now(),
+        type,
+        loc: finalLoc,
+        targetLoc: type==="TRANSFER" ? targetLoc : "",
+        outSource: type==="OUT" ? (isExtOut ? "EXTERNAL_UNLIMITED" : "OWN") : "",
+        extHolder,
+        extHosp,
+        doctor,
+        dept,
+        startTime,
+        endTime,
+        dayType,
+        feeMultiplier,
+        variantId:vid,
+        qty,
+        unitPrice,
+        date,
+        lot,
+        exp,
+        orderId,
+        partner: combinedPartner
+      });
       txQty.value = ""; txLot.value = ""; txPartner.value = "";
       save();
     }
@@ -688,40 +1128,214 @@
     }
 
     function batchQty(vid, scope, source) {
+      if (scope === "EXT_POOL") {
+        return db.logs.filter(l => isExtLog(l) && l.variantId === vid).reduce((s,l) => s + Number(l.qty || 0), 0);
+      }
       return db.batches
-        .filter(b => b.variantId === vid && (scope === "ALL" || b.loc === scope) && (source === "ALL" || b.source === source))
+        .filter(b => b.variantId === vid && b.loc !== "EXT_POOL" && (scope === "ALL" || b.loc === scope) && (source === "ALL" || b.source === source))
         .reduce((s,b) => s + b.qty, 0);
     }
 
-    function buildOrders() {
+    function buildOrders(includeExt = true) {
       const map = new Map();
       const priceMap = Object.fromEntries(db.groups.map(g => [g.id, g.price || 0]));
-      db.logs.filter(l => l.type === "OUT").forEach(l => {
-        const loc = l.loc || "MAIN";
-        const key = `${l.date}__${loc}__${l.orderId || "NO-ORDER"}`;
+      db.logs.filter(l => {
+        if (l.type !== "OUT") return false;
+        if (!includeExt && isExtLog(l)) return false;
+        return true;
+      }).forEach(l => {
+        const ext = isExtLog(l);
+        const loc = ext ? "EXT_POOL" : (l.loc || "MAIN");
+        const orderKeyPart = l.orderId ? l.orderId : `NO-ORDER-${l.id}`;
+        const key = `${l.date}__${ext ? "EXT" : "OWN"}__${loc}__${orderKeyPart}`;
         if (!map.has(key)) {
-          map.set(key, { key, date:l.date, loc, orderId:l.orderId || "(Chưa đặt mã đơn)", partner:l.partner || "", lines:[], subtotal:0, cannulatedQty:0, baseFee:0, bonusFee:0, totalFee:0 });
+          map.set(key, {
+            key,
+            date:l.date,
+            loc,
+            isExt: ext,
+            holders: new Set(),
+            doctors: new Set(),
+            depts: new Set(),
+            startTime: l.startTime || "",
+            endTime: l.endTime || "",
+            dayType: l.dayType || (isSundayDate(l.date) ? "SUNDAY" : "NORMAL"),
+            multiplier: Number(l.feeMultiplier) || computeSuggestedMultiplier(l.date, l.dayType || "NORMAL", l.startTime, l.endTime),
+            orderId:l.orderId || "(Chưa đặt mã đơn)",
+            partner:l.partner || "",
+            lines:[],
+            extSubtotal:0,
+            ownSubtotal:0,
+            subtotal:0,
+            cannulatedQty:0,
+            baseFee:0,
+            bonusFee:0,
+            totalFee:0
+          });
         }
         const ord = map.get(key);
+        if (l.extHolder) ord.holders.add(l.extHolder);
+        if (l.doctor) ord.doctors.add(l.doctor);
+        if (l.dept) ord.depts.add(l.dept);
+        if (!ord.startTime && l.startTime) ord.startTime = l.startTime;
+        if (!ord.endTime && l.endTime) ord.endTime = l.endTime;
+        const lineMult = Number(l.feeMultiplier) || computeSuggestedMultiplier(l.date, l.dayType || ord.dayType, l.startTime || ord.startTime, l.endTime || ord.endTime);
+        if (lineMult > ord.multiplier) ord.multiplier = lineMult;
+        if (l.dayType && l.dayType !== "NORMAL") ord.dayType = l.dayType;
+
+        if (l.partner && !ord.partner.includes(l.partner)) {
+          ord.partner = ord.partner ? `${ord.partner} · ${l.partner}` : l.partner;
+        }
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
         const unitPrice = l.unitPrice != null ? l.unitPrice : (g ? priceMap[g.id] : 0);
         const lineTotal = unitPrice * l.qty;
-        ord.lines.push({ ...l, groupId:g?.id || "", kind:g?.kind || "", code:v?.code || "", groupName:g?.name || "", specLabel:v?.label || "", unitPrice, lineTotal });
+        ord.lines.push({ ...l, isExtLine: ext, groupId:g?.id || "", kind:g?.kind || "", code:v?.code || "", groupName:g?.name || "", specLabel:v?.label || "", unitPrice, lineTotal });
+        if (ext) ord.extSubtotal += lineTotal;
+        else ord.ownSubtotal += lineTotal;
         ord.subtotal += lineTotal;
         if (g && (g.id === CANNULATED_28_GROUP_ID || g.name.toLowerCase().includes("vít rỗng 2.8"))) ord.cannulatedQty += l.qty;
       });
       const list = Array.from(map.values()).sort((a,b) => b.date.localeCompare(a.date));
       list.forEach(ord => {
-        ord.baseFee = ord.subtotal >= 23000000 ? FEE_OVER_23M : FEE_UNDER_23M;
-        ord.bonusFee = ord.cannulatedQty * FEE_PER_CANNULATED_28;
-        ord.totalFee = ord.baseFee + ord.bonusFee;
+        ord.holdersList = Array.from(ord.holders);
+        ord.doctorsList = Array.from(ord.doctors);
+        ord.deptsList = Array.from(ord.depts);
+        const feeCalc = computeCaseFee(ord.subtotal, ord.cannulatedQty, ord.multiplier);
+        ord.baseFee = feeCalc.baseFee;
+        ord.bonusFee = feeCalc.bonusFee;
+        ord.totalFee = feeCalc.totalFee;
       });
       return list;
     }
 
+    function populateExtFilters() {
+      const years = Array.from(new Set(db.logs.filter(isExtLog).map(l => (l.date || "").slice(0,4)).filter(Boolean))).sort().reverse();
+      const curY = extYear.value;
+      extYear.innerHTML = `<option value="">Tất cả năm</option>` + years.map(y => `<option value="${y}">${y}</option>`).join("");
+      if (years.includes(curY)) extYear.value = curY;
+    }
+
+    function renderExtCases() {
+      populateExtFilters();
+      const y = extYear.value, m = extMonth.value, holderF = extHolderFilter.value;
+
+      const extLogs = db.logs.filter(isExtLog);
+      const activeCaseSignatures = new Set(
+        extLogs.map(l => `${l.date}__${l.orderId || l.id}`)
+      );
+
+      const casesMap = new Map();
+      const priceMap = Object.fromEntries(db.groups.map(g => [g.id, g.price || 0]));
+
+      db.logs.filter(l => l.type === "OUT").forEach(l => {
+        const sig = `${l.date}__${l.orderId || l.id}`;
+        if (!activeCaseSignatures.has(sig)) return;
+        if (!casesMap.has(sig)) {
+          casesMap.set(sig, {
+            sig,
+            date: l.date,
+            orderId: l.orderId || "(Chưa đặt mã đơn)",
+            holders: new Set(),
+            doctors: new Set(),
+            depts: new Set(),
+            notes: new Set(),
+            startTime: l.startTime || "",
+            endTime: l.endTime || "",
+            dayType: l.dayType || (isSundayDate(l.date) ? "SUNDAY" : "NORMAL"),
+            multiplier: Number(l.feeMultiplier) || computeSuggestedMultiplier(l.date, l.dayType || "NORMAL", l.startTime, l.endTime),
+            extLines: [],
+            ownLines: [],
+            subtotal: 0,
+            extSubtotal: 0,
+            ownSubtotal: 0,
+            cannulatedQty: 0
+          });
+        }
+        const c = casesMap.get(sig);
+        if (l.extHolder) c.holders.add(l.extHolder);
+        if (l.doctor) c.doctors.add(l.doctor);
+        if (l.dept) c.depts.add(l.dept);
+        if (!c.startTime && l.startTime) c.startTime = l.startTime;
+        if (!c.endTime && l.endTime) c.endTime = l.endTime;
+        const lineMult = Number(l.feeMultiplier) || computeSuggestedMultiplier(l.date, l.dayType || c.dayType, l.startTime || c.startTime, l.endTime || c.endTime);
+        if (lineMult > c.multiplier) c.multiplier = lineMult;
+        if (l.dayType && l.dayType !== "NORMAL") c.dayType = l.dayType;
+
+        if (l.partner) c.notes.add(l.partner);
+        const v = db.variants.find(x => x.id === l.variantId);
+        const g = v ? db.groups.find(x => x.id === v.groupId) : null;
+        const unitPrice = l.unitPrice != null ? l.unitPrice : (g ? priceMap[g.id] : 0);
+        const lineTotal = unitPrice * l.qty;
+        const item = { ...l, code: v?.code || "", groupName: g?.name || "", specLabel: v?.label || "", qty: l.qty, lineTotal };
+        if (isExtLog(l)) {
+          c.extLines.push(item);
+          c.extSubtotal += lineTotal;
+        } else {
+          c.ownLines.push(item);
+          c.ownSubtotal += lineTotal;
+        }
+        c.subtotal += lineTotal;
+        if (g && (g.id === CANNULATED_28_GROUP_ID || g.name.toLowerCase().includes("vít rỗng 2.8"))) {
+          c.cannulatedQty += l.qty;
+        }
+      });
+
+      const filteredCases = Array.from(casesMap.values())
+        .filter(c => {
+          const [oy, om] = (c.date || "").split("-");
+          if (y && oy !== y) return false;
+          if (m && om !== m) return false;
+          if (holderF) {
+            const matchesHolder = c.holders.has(holderF) || Array.from(c.notes).some(n => n.includes(holderF));
+            if (!matchesHolder) return false;
+          }
+          return true;
+        })
+        .sort((a,b) => b.date.localeCompare(a.date))
+        .map(c => {
+          const feeCalc = computeCaseFee(c.subtotal, c.cannulatedQty, c.multiplier);
+          c.baseFee = feeCalc.baseFee;
+          c.bonusFee = feeCalc.bonusFee;
+          c.totalFee = feeCalc.totalFee;
+          return c;
+        });
+
+      const totalRev = filteredCases.reduce((s,c) => s + c.subtotal, 0);
+      const totalFee = filteredCases.reduce((s,c) => s + c.totalFee, 0);
+      const totalCann = filteredCases.reduce((s,c) => s + c.cannulatedQty, 0);
+
+      extCases.textContent = filteredCases.length;
+      extRev.textContent = fmtMoney(totalRev);
+      extFee.textContent = fmtMoney(totalFee);
+      extCannulated.textContent = totalCann;
+
+      extBody.innerHTML = filteredCases.length
+        ? filteredCases.map(c => {
+            const holderBadges = Array.from(c.holders).map(h => `<span class="badge backup-b">${h}</span>`).join(" ");
+            const docText = Array.from(c.doctors).join(", ");
+            const deptText = Array.from(c.depts).join(", ");
+            const timeText = (c.startTime || c.endTime) ? `${c.startTime || "?"}–${c.endTime || "?"}` : "";
+            const dayTag = `${DAY_TYPE_LABELS[c.dayType] || "Ngày thường"} · ×${c.multiplier}`;
+            const notesText = Array.from(c.notes).filter(n => !Array.from(c.holders).some(h => n === `Hỗ trợ: ${h}`)).join(" · ");
+            const extHtml = c.extLines.map(ln => `<div><span class="badge backup-b">Kho ngoài</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("");
+            const ownHtml = c.ownLines.length
+              ? `<div style="margin-top:4px;">${c.ownLines.map(ln => `<div><span class="badge info">Cơ số của bạn</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("")}</div>`
+              : "";
+            return `<tr>
+              <td><b>${c.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div style="margin-top:3px;"><span class="badge warn">${dayTag}</span></div></td>
+              <td><b>${c.orderId}</b>${docText ? `<div class="muted">BS: ${docText}</div>` : ""}${deptText ? `<div class="muted">Khoa: ${deptText}</div>` : ""}${c.ownLines.length ? '<div class="muted">Có dùng kèm cơ số của bạn</div>' : ""}</td>
+              <td>${holderBadges || '<span class="muted">Chưa chọn tên</span>'}${notesText ? `<div class="muted" style="margin-top:3px;">${notesText}</div>` : ""}</td>
+              <td>${extHtml}${ownHtml}</td>
+              <td class="num"><b>${fmtMoney(c.subtotal)}</b>${c.ownLines.length ? `<div class="muted">Ngoài: ${fmtMoney(c.extSubtotal)} · Của bạn: ${fmtMoney(c.ownSubtotal)}</div>` : ""}</td>
+              <td class="num"><b style="color:var(--ok);">${fmtMoney(c.totalFee)}</b><div class="muted">Ca ${fmtMoney(c.baseFee)} (×${c.multiplier})${c.cannulatedQty ? ` + ${fmtMoney(c.bonusFee)}` : ""}</div></td>
+            </tr>`;
+          }).join("")
+        : '<tr><td colspan="6" class="muted">Chưa có ca mổ nào dùng kho cơ số vô hạn theo bộ lọc.</td></tr>';
+    }
+
     function renderInvoiceTab() {
-      const orders = buildOrders();
+      const orders = buildOrders(true);
       invSelect.innerHTML = orders.length
         ? orders.map(o => `<option value="${o.key}">${o.date} | ${LOC_NAMES[o.loc] || o.loc} | ${o.orderId} (${fmtMoney(o.subtotal)}đ)</option>`).join("")
         : `<option value="">Chưa có đơn xuất mổ nào</option>`;
@@ -729,12 +1343,15 @@
     }
 
     function renderInvoice() {
-      const ord = buildOrders().find(o => o.key === invSelect.value);
+      const ord = buildOrders(true).find(o => o.key === invSelect.value);
       if (!ord) { invoicePreview.innerHTML = '<div class="muted">Chưa có dữ liệu xuất mổ để tạo hóa đơn.</div>'; return; }
+      const docText = ord.doctorsList?.length ? ` · BS: <b>${ord.doctorsList.join(", ")}</b>` : "";
+      const deptText = ord.deptsList?.length ? ` · Khoa: <b>${ord.deptsList.join(", ")}</b>` : "";
+      const timeText = (ord.startTime || ord.endTime) ? ` · Giờ mổ: <b>${ord.startTime || "?"}–${ord.endTime || "?"}</b>` : "";
       const rows = ord.lines.map((ln, i) => `
         <tr>
           <td>${i+1}</td>
-          <td><b>${ln.code}</b><div class="muted">${ln.groupName} · ${ln.specLabel}</div></td>
+          <td><b>${ln.code}</b><div class="muted">${ln.groupName} · ${ln.specLabel}${ln.isExtLine ? " · [Kho ngoài]" : ""}</div></td>
           <td>${ln.lot || "-"}<div class="muted">${ln.exp || "-"}</div></td>
           <td class="num">${ln.qty}</td>
           <td class="num">${fmtMoney(ln.unitPrice)}</td>
@@ -742,21 +1359,25 @@
         </tr>`).join("");
       invoicePreview.innerHTML = `
         <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:10px;">
-          <div><h2 style="margin:0;font-size:16px;">HÓA ĐƠN BÁN HÀNG</h2><div class="muted">Đơn / Ca: <b>${ord.orderId}</b> · ${LOC_NAMES[ord.loc] || ord.loc}</div></div>
+          <div>
+            <h2 style="margin:0;font-size:16px;">HÓA ĐƠN BÁN HÀNG</h2>
+            <div class="muted">Đơn / Ca: <b>${ord.orderId}</b> · ${LOC_NAMES[ord.loc] || ord.loc}${docText}${deptText}</div>
+            <div class="muted">${DAY_TYPE_LABELS[ord.dayType] || "Ngày thường"} (×${ord.multiplier})${timeText}</div>
+          </div>
           <div style="text-align:right;"><div class="muted">Ngày: <b>${ord.date}</b></div><div class="muted">A Plus</div></div>
         </div>
         <table><thead><tr><th>#</th><th>Sản phẩm</th><th>Lot/HSD</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
         <div style="margin-top:12px;text-align:right;font-size:14px;">
           <div>Tổng tiền hàng: <b>${fmtMoney(ord.subtotal)} đ</b></div>
-          <div class="muted">Công ca: ${fmtMoney(ord.baseFee)} đ${ord.cannulatedQty ? ` + Vít rỗng 2.8 (${ord.cannulatedQty}×100k): ${fmtMoney(ord.bonusFee)} đ` : ""}</div>
+          <div class="muted">Công ca (×${ord.multiplier}): ${fmtMoney(ord.baseFee)} đ${ord.cannulatedQty ? ` + Vít rỗng 2.8 (${ord.cannulatedQty}×100k): ${fmtMoney(ord.bonusFee)} đ` : ""}</div>
           <div style="color:var(--ok);">Tổng tiền công: <b>${fmtMoney(ord.totalFee)} đ</b></div>
         </div>`;
     }
 
     function exportInvoiceCSV() {
-      const ord = buildOrders().find(o => o.key === invSelect.value);
+      const ord = buildOrders(true).find(o => o.key === invSelect.value);
       if (!ord) return alert("Chưa có hóa đơn.");
-      const rows = [["HOA DON", ord.orderId, ord.date, LOC_NAMES[ord.loc] || ord.loc], ["STT","Ma","Ten","Quy cach","Lot","SL","Don gia","Thanh tien"]];
+      const rows = [["HOA DON", ord.orderId, ord.date, LOC_NAMES[ord.loc] || ord.loc, ord.doctorsList?.join(", ") || "", ord.deptsList?.join(", ") || ""], ["STT","Ma","Ten","Quy cach","Lot","SL","Don gia","Thanh tien"]];
       ord.lines.forEach((ln, i) => rows.push([i+1, ln.code, ln.groupName, ln.specLabel, ln.lot || "-", ln.qty, ln.unitPrice, ln.lineTotal]));
       rows.push(["","","","","","","Tong hang", ord.subtotal], ["","","","","","","Tong cong", ord.totalFee]);
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
@@ -785,7 +1406,7 @@
 
     function renderReport() {
       const y = repYear.value, m = repMonth.value, kind = repKind.value, gid = repGroup.value, loc = repLoc.value;
-      const orders = buildOrders().filter(o => {
+      const orders = buildOrders(true).filter(o => {
         if (loc && o.loc !== loc) return false;
         const [oy, om] = (o.date || "").split("-");
         if (y && oy !== y) return false;
@@ -820,12 +1441,20 @@
         : '<tr><td colspan="4" class="muted">Không có dữ liệu xuất theo bộ lọc.</td></tr>';
 
       repBody.innerHTML = orders.length
-        ? orders.map(o => `<tr>
-            <td>${o.date}</td><td><b>${o.orderId}</b><div class="muted">${LOC_NAMES[o.loc] || o.loc}</div></td>
-            <td class="num">${fmtMoney(o.subtotal)}</td><td class="num">${fmtMoney(o.baseFee)}</td>
-            <td class="num">${o.cannulatedQty ? `${o.cannulatedQty} (+${fmtMoney(o.bonusFee)})` : "0"}</td>
-            <td class="num"><b style="color:var(--ok);">${fmtMoney(o.totalFee)}</b></td>
-          </tr>`).join("")
+        ? orders.map(o => {
+            const docText = o.doctorsList?.length ? ` · BS: ${o.doctorsList.join(", ")}` : "";
+            const deptText = o.deptsList?.length ? ` · Khoa: ${o.deptsList.join(", ")}` : "";
+            const timeText = (o.startTime || o.endTime) ? `${o.startTime || "?"}–${o.endTime || "?"}` : "";
+            const dayNote = `${DAY_TYPE_LABELS[o.dayType] || "Ngày thường"} · ×${o.multiplier}`;
+            return `<tr>
+              <td><b>${o.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div class="muted">${dayNote}</div></td>
+              <td><b>${o.orderId}</b><div class="muted">${LOC_NAMES[o.loc] || o.loc}${docText}${deptText}</div></td>
+              <td class="num">${fmtMoney(o.subtotal)}</td>
+              <td class="num">${fmtMoney(o.baseFee)} <span class="muted">(×${o.multiplier})</span></td>
+              <td class="num">${o.cannulatedQty ? `${o.cannulatedQty} (+${fmtMoney(o.bonusFee)})` : "0"}</td>
+              <td class="num"><b style="color:var(--ok);">${fmtMoney(o.totalFee)}</b></td>
+            </tr>`;
+          }).join("")
         : '<tr><td colspan="6" class="muted">Không có ca mổ nào.</td></tr>';
     }
 
@@ -839,7 +1468,7 @@
         totalBorrow += batchQty(v.id, scope === "ALL" ? "ALL" : scope, "BORROW");
         totalBackup += batchQty(v.id, scope === "ALL" ? "ALL" : scope, "BACKUP");
       });
-      kpiQty.textContent = totalScopeQty;
+      kpiQty.textContent = scope === "EXT_POOL" ? `${totalScopeQty} (đã dùng)` : totalScopeQty;
       kpiPar.textContent = totalPar;
       kpiDebt.textContent = totalDebt;
       kpiSub.textContent = `${totalBorrow} / ${totalBackup}`;
@@ -850,38 +1479,41 @@
       renderKpiOnly();
       const scope = stockScope.value, source = stockSource.value;
       const q = (searchInput.value || "").toLowerCase();
-      const kindF = filterKind.value, sideF = filterSide.value, onlyF = onlyStocked.checked;
+      const kindF = filterKind.value, sideF = filterSide.value, valF = filterVal.value, onlyF = onlyStocked.checked;
 
       matrixContainer.innerHTML = db.groups
         .filter(g => !kindF || g.kind === kindF)
         .map(g => {
-          const vars = db.variants.filter(v => v.groupId === g.id && (!sideF || v.side === sideF));
+          const vars = db.variants.filter(v => v.groupId === g.id && (!sideF || v.side === sideF) && (!valF || Number(v.val) === Number(valF)));
           const filtered = vars.filter(v => {
             const qv = batchQty(v.id, scope, source);
             const par = getPar(v.id), debt = getDebt(v.id);
-            const hasAlert = db.batches.some(b => b.variantId === v.id && (scope==="ALL"||b.loc===scope) && b.qty > 0 && nearExp(b.exp));
+            const hasAlert = scope !== "EXT_POOL" && db.batches.some(b => b.variantId === v.id && (scope==="ALL"||b.loc===scope) && b.qty > 0 && nearExp(b.exp));
             if (onlyF && qv === 0 && par === 0 && debt === 0 && !hasAlert) return false;
             if (!q) return true;
             const lots = db.batches.filter(b => b.variantId === v.id && b.qty > 0).map(b => b.lot).join(" ");
             return `${g.name} ${v.code} ${v.label} ${lots}`.toLowerCase().includes(q);
           });
-          if ((q || onlyF) && !filtered.length) return "";
+          if ((q || onlyF || valF) && !filtered.length) return "";
 
           const chips = filtered.map(v => {
             const qv = batchQty(v.id, scope, source);
             const par = getPar(v.id), debt = getDebt(v.id);
-            const batches = db.batches.filter(b => b.variantId === v.id && (scope==="ALL"||b.loc===scope) && b.qty > 0);
+            const batches = db.batches.filter(b => b.variantId === v.id && b.loc !== "EXT_POOL" && (scope==="ALL"||b.loc===scope) && b.qty > 0);
             const isNear = batches.some(b => nearExp(b.exp));
             const shortPar = par > 0 && batchQty(v.id, "ALL", "ALL") < par;
+            const qtyLabel = scope === "EXT_POOL"
+              ? `Đã dùng: <b style="color:var(--purple)">${qv}</b> (∞)`
+              : `Tồn: <b style="color:${qv ? "var(--ok)" : "var(--muted)"}">${qv}</b> · CS:${par}`;
             return `<div class="chip ${debt > 0 ? "low" : (shortPar || isNear) ? "near" : ""}">
               <div style="font-weight:700;">${v.code}</div>
               <div class="muted">${v.label}</div>
-              <div>Tồn: <b style="color:${qv ? "var(--ok)" : "var(--muted)"}">${qv}</b> · CS:${par}</div>
+              <div>${qtyLabel}</div>
               <div class="muted">Nợ Cty: <b style="color:${debt ? "var(--danger)" : "var(--muted)"}">${debt}</b></div>
             </div>`;
           }).join("");
 
-          return `<details class="card" ${q || onlyF ? "open" : ""}>
+          return `<details class="card" ${q || onlyF || valF ? "open" : ""}>
             <summary style="display:flex;justify-content:space-between;gap:8px;">
               <span>${g.name} <span class="muted">(${g.kind})</span></span>
               <span class="muted">${fmtMoney(g.price || 0)}đ</span>
@@ -890,29 +1522,39 @@
           </details>`;
         }).join("") || '<div class="card muted">Không có dữ liệu tồn kho phù hợp.</div>';
 
-      const typeBadge = t => ({
-        IN_COMPANY:'<span class="badge ok">Nhập Cty</span>',
-        REPLENISH_PAR:'<span class="badge info">Bù cơ số</span>',
-        DEBT_ADD:'<span class="badge danger-b">Cty nợ</span>',
-        DEBT_PAY:'<span class="badge ok">Trả nợ CS</span>',
-        BORROW:'<span class="badge warn">Mượn</span>',
-        IN_BACKUP:'<span class="badge backup-b">Dự phòng</span>',
-        TRANSFER:'<span class="badge info">Chuyển BV</span>',
-        OUT:'<span class="badge danger-b">Xuất mổ</span>',
-        RETURN_HOSP:'<span class="badge info">Trả kho</span>',
-        RETURN_BORROW:'<span class="badge warn">Trả mượn</span>',
-        RETURN_BACKUP:'<span class="badge backup-b">Trả DP</span>'
-      }[t] || t);
+      const typeBadge = l => {
+        if (l.type === "OUT" && isExtLog(l)) return '<span class="badge backup-b">Xuất cơ số ∞</span>';
+        return ({
+          IN_COMPANY:'<span class="badge ok">Nhập Cty</span>',
+          REPLENISH_PAR:'<span class="badge info">Bù cơ số</span>',
+          DEBT_ADD:'<span class="badge danger-b">Cty nợ</span>',
+          DEBT_PAY:'<span class="badge ok">Trả nợ CS</span>',
+          BORROW:'<span class="badge warn">Mượn</span>',
+          IN_BACKUP:'<span class="badge backup-b">Dự phòng</span>',
+          TRANSFER:'<span class="badge info">Chuyển BV</span>',
+          OUT:'<span class="badge danger-b">Xuất mổ</span>',
+          RETURN_HOSP:'<span class="badge info">Trả kho</span>',
+          RETURN_BORROW:'<span class="badge warn">Trả mượn</span>',
+          RETURN_BACKUP:'<span class="badge backup-b">Trả DP</span>'
+        }[l.type] || l.type);
+      };
 
       txBody.innerHTML = db.logs.slice(0, 80).map(l => {
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
         const locText = l.targetLoc ? `${LOC_NAMES[l.loc]} → ${LOC_NAMES[l.targetLoc]}` : (LOC_NAMES[l.loc] || "Kho tổng");
+        const metaParts = [
+          l.orderId || "",
+          l.doctor ? `BS: ${l.doctor}` : "",
+          l.dept ? `Khoa: ${l.dept}` : "",
+          (l.startTime || l.endTime) ? `${l.startTime || "?"}–${l.endTime || "?"}` : "",
+          l.type === "OUT" && l.feeMultiplier ? `×${l.feeMultiplier}` : ""
+        ].filter(Boolean).join(" · ");
         return `<tr>
-          <td>${l.date}</td><td>${typeBadge(l.type)}</td><td>${locText}</td>
+          <td>${l.date}</td><td>${typeBadge(l)}</td><td>${locText}</td>
           <td><b>${v ? v.code : ""}</b><div class="muted">${g ? g.name : ""} · ${v ? v.label : ""}</div></td>
           <td>${l.qty}</td>
-          <td>${l.orderId || "-"}<div class="muted">${l.lot || "-"}</div></td>
+          <td>${metaParts || "-"}<div class="muted">${l.lot ? "Lot: " + l.lot : ""}${l.partner ? (l.lot ? " · " : "") + l.partner : ""}</div></td>
         </tr>`;
       }).join("") || '<tr><td colspan="6" class="muted">Chưa có phiếu.</td></tr>';
     }
@@ -946,11 +1588,16 @@
     }
 
     function exportCSV() {
-      const rows = [["Date","Type","Loc","TargetLoc","OrderId","Code","Group","Spec","Qty","Lot","Exp","Partner"]];
+      const rows = [["Date","Type","OutSource","Holder","Doctor","Dept","StartTime","EndTime","DayType","Multiplier","Loc","TargetLoc","OrderId","Code","Group","Spec","Qty","Lot","Exp","Partner"]];
       db.logs.forEach(l => {
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
-        rows.push([l.date, l.type, LOC_NAMES[l.loc]||"", LOC_NAMES[l.targetLoc]||"", l.orderId||"", v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot || "-", l.exp||"", l.partner||""]);
+        rows.push([
+          l.date, l.type, l.outSource||"", l.extHolder||"", l.doctor||"", l.dept||"",
+          l.startTime||"", l.endTime||"", l.dayType||"", l.feeMultiplier||"",
+          LOC_NAMES[l.loc]||"", LOC_NAMES[l.targetLoc]||"", l.orderId||"",
+          v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot || "-", l.exp||"", l.partner||""
+        ]);
       });
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
