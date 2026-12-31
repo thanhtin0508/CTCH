@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Kho Nẹp Vít CTCH</title>
+  <title>Kho Nẹp Vít CTCH - A Plus</title>
   <style>
     :root {
       --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
@@ -15,114 +15,185 @@
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); padding-bottom: 84px;
+      background: var(--bg); color: var(--text); padding-bottom: 90px;
     }
     header {
       position: sticky; top: 0; z-index: 10; background: var(--primary); color: #fff;
-      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    header h1 { margin: 0; font-size: 16px; font-weight: 600; }
-    .container { max-width: 920px; margin: 0 auto; padding: 14px; }
-    .grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    header h1 { margin: 0; font-size: 15px; font-weight: 700; }
+    .container { max-width: 1020px; margin: 0 auto; padding: 12px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; margin-bottom: 12px;
+      padding: 12px; margin-bottom: 12px;
     }
-    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .kpi-val { font-size: 17px; font-weight: 700; margin-top: 3px; }
     .muted { color: var(--muted); font-size: 12px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     input, select, button, textarea {
-      font: inherit; border-radius: 8px; border: 1px solid var(--border); padding: 9px 11px;
+      font: inherit; border-radius: 8px; border: 1px solid var(--border); padding: 9px 10px;
     }
-    input, select, textarea { background: #fff; color: var(--text); flex: 1; min-width: 130px; }
+    input, select, textarea { background: #fff; color: var(--text); flex: 1; min-width: 120px; }
     button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
     button.secondary { background: #e2e8f0; color: var(--text); }
     button.accent { background: var(--accent); }
     button.danger { background: var(--danger); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+      font-size: 12px; background: #f8fafc; min-width: 138px;
+    }
+    .chip.low { border-color: #fca5a5; background: #fef2f2; }
+    .chip.near { border-color: #fcd34d; background: #fffbeb; }
     .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
     .ok { background: #dcfce7; color: var(--ok); }
     .warn { background: #fef3c7; color: var(--warn); }
-    .danger-badge { background: #fee2e2; color: var(--danger); }
+    .info { background: #e0f2fe; color: var(--accent); }
+    .danger-b { background: #fee2e2; color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .num { text-align: right; white-space: nowrap; }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
-      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border); display: flex;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 20;
     }
-    nav.bottom button { background: transparent; color: var(--muted); flex: 1; padding: 8px 4px; font-size: 12px; }
+    nav.bottom button { background: transparent; color: var(--muted); flex: 1; padding: 8px 2px; font-size: 11px; }
     nav.bottom button.active { color: var(--accent); background: #f0f9ff; }
     .hidden { display: none; }
-    .size-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: #f8fafc; }
-    .chip.low { border-color: #fca5a5; background: #fef2f2; }
+    details summary { cursor: pointer; font-weight: 600; }
+    .inv-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #fff; }
+    @media print {
+      header, nav.bottom, .no-print { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .card { border: none; padding: 0; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>Kho Nẹp Vít CTCH</h1>
+    <h1>Kho CTCH · A Plus</h1>
     <div style="display:flex;gap:6px;">
-      <button class="secondary" style="padding:6px 10px;font-size:12px;" onclick="exportCSV()">CSV</button>
-      <button class="secondary" style="padding:6px 10px;font-size:12px;" onclick="exportJSON()">Backup</button>
+      <button class="secondary" style="padding:6px 9px;font-size:12px;" onclick="exportCSV()">CSV</button>
+      <button class="secondary" style="padding:6px 9px;font-size:12px;" onclick="exportJSON()">Backup</button>
     </div>
   </header>
 
   <div class="container">
-    <div class="grid-kpi">
+    <div class="grid-kpi no-print">
       <div class="card"><div class="muted">Tổng SKU / Size</div><div class="kpi-val" id="kpiSku">0</div></div>
-      <div class="card"><div class="muted">Tổng tồn kho</div><div class="kpi-val" id="kpiQty">0</div></div>
-      <div class="card"><div class="muted">Sắp hết / Cận date</div><div class="kpi-val" id="kpiAlert" style="color:var(--danger)">0</div></div>
+      <div class="card"><div class="muted">Tồn theo phạm vi</div><div class="kpi-val" id="kpiQty">0</div></div>
+      <div class="card"><div class="muted">Đang mượn (con/cái)</div><div class="kpi-val" id="kpiBorrow" style="color:var(--warn)">0</div></div>
     </div>
 
-    <!-- TAB 1: TỒN KHO -->
+    <!-- TAB 1: TỒN KHO (KHO TỔNG + 5 BỆNH VIỆN) -->
     <section id="tab-stock">
       <div class="card">
         <div class="row">
-          <input id="searchInput" placeholder="Tìm tên nẹp/vít, hãng, size, số lô..." oninput="render()" />
-          <select id="filterType" onchange="render()">
+          <select id="stockScope" onchange="render()">
+            <option value="ALL">Tổng hợp (Kho tổng + BV 1–5)</option>
+            <option value="MAIN">Kho tổng</option>
+            <option value="BV1">Bệnh viện 1</option>
+            <option value="BV2">Bệnh viện 2</option>
+            <option value="BV3">Bệnh viện 3</option>
+            <option value="BV4">Bệnh viện 4</option>
+            <option value="BV5">Bệnh viện 5</option>
+          </select>
+          <select id="stockSource" onchange="render()">
+            <option value="ALL">Mọi nguồn (Cty + Mượn)</option>
+            <option value="COMPANY">Chỉ hàng công ty</option>
+            <option value="BORROW">Chỉ hàng mượn đồng nghiệp</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="searchInput" placeholder="Tìm tên, mã (0701, 0828, 0835...), lô..." oninput="render()" />
+          <select id="filterKind" onchange="render()">
             <option value="">Tất cả loại</option>
             <option value="Nẹp">Nẹp</option>
             <option value="Vít">Vít</option>
           </select>
+          <select id="filterSide" onchange="render()">
+            <option value="">Tất cả bên</option>
+            <option value="R">Phải (0)</option>
+            <option value="L">Trái (1)</option>
+            <option value="N">Không phân biệt</option>
+          </select>
         </div>
-        <div id="matrixContainer"></div>
+        <div class="row" style="margin-bottom:0;">
+          <label class="muted" style="display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="onlyStocked" onchange="render()" style="min-width:auto;flex:none;" />
+            Chỉ hiện size có tồn / mượn / cảnh báo
+          </label>
+        </div>
       </div>
+      <div id="matrixContainer"></div>
     </section>
 
-    <!-- TAB 2: XUẤT / NHẬP -->
+    <!-- TAB 2: XUẤT / NHẬP / MƯỢN / ĐIỀU CHUYỂN -->
     <section id="tab-tx" class="hidden">
       <div class="card">
-        <h3 style="margin:0 0 10px;">Tạo phiếu Xuất / Nhập</h3>
-        <form id="txForm" onsubmit="submitTx(event)">
+        <h3 style="margin:0 0 10px;">Phiếu Kho tổng · Mượn · Điều chuyển BV · Xuất mổ</h3>
+        <form onsubmit="submitTx(event)">
           <div class="row">
-            <select id="txType" required>
-              <option value="IN">Nhập kho</option>
-              <option value="OUT">Xuất mổ</option>
-              <option value="RETURN">Trả lại sau mổ</option>
+            <select id="txType" onchange="onTxTypeChange()" required>
+              <option value="IN_COMPANY">Nhập từ công ty (vào Kho tổng)</option>
+              <option value="BORROW">Mượn đồng nghiệp (vào Kho tổng)</option>
+              <option value="TRANSFER">Điều chuyển: Kho tổng → Bệnh viện</option>
+              <option value="OUT">Xuất mổ (FEFO)</option>
+              <option value="RETURN_HOSP">Trả từ Bệnh viện → Kho tổng</option>
+              <option value="RETURN_BORROW">Trả hàng mượn cho đồng nghiệp</option>
             </select>
-            <select id="txSku" required></select>
+            <select id="txLoc">
+              <option value="MAIN">Kho tổng</option>
+              <option value="BV1">Bệnh viện 1</option>
+              <option value="BV2">Bệnh viện 2</option>
+              <option value="BV3">Bệnh viện 3</option>
+              <option value="BV4">Bệnh viện 4</option>
+              <option value="BV5">Bệnh viện 5</option>
+            </select>
+            <select id="txTargetLoc" class="hidden">
+              <option value="BV1">→ Bệnh viện 1</option>
+              <option value="BV2">→ Bệnh viện 2</option>
+              <option value="BV3">→ Bệnh viện 3</option>
+              <option value="BV4">→ Bệnh viện 4</option>
+              <option value="BV5">→ Bệnh viện 5</option>
+            </select>
+          </div>
+          <div class="row">
+            <select id="txGroup" onchange="populateVariantSelect()" required></select>
+          </div>
+          <div class="row">
+            <select id="txSide" onchange="populateVariantSelect()">
+              <option value="">Mọi bên</option>
+              <option value="R">Phải (0)</option>
+              <option value="L">Trái (1)</option>
+              <option value="N">Không phân biệt</option>
+            </select>
+            <select id="txVariant" required></select>
           </div>
           <div class="row">
             <input type="number" id="txQty" min="1" placeholder="Số lượng" required />
-            <input type="date" id="txDate" required />
+            <input type="date" id="txDate" required title="Ngày giao dịch" />
           </div>
           <div class="row">
             <input id="txLot" placeholder="Số lô (Lot)" required />
             <input type="date" id="txExp" title="Hạn sử dụng" />
           </div>
           <div class="row">
-            <input id="txNote" placeholder="Ghi chú (BV, BS, mã ca mổ, nguồn nhập...)" />
+            <input id="txOrderId" placeholder="Mã đơn / Ca mổ (VD: CA-01, tên BN...)" />
+            <input id="txPartner" placeholder="Đồng nghiệp cho mượn / BS / Ghi chú" />
             <button type="submit" class="accent">Lưu phiếu</button>
           </div>
         </form>
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px;">Lịch sử xuất nhập</h3>
+        <h3 style="margin:0 0 10px;">Lịch sử xuất nhập &amp; điều chuyển</h3>
         <div style="overflow:auto;">
           <table>
             <thead>
-              <tr><th>Ngày</th><th>Loại</th><th>SKU / Size</th><th>SL</th><th>Lot / HSD</th><th>Ghi chú</th></tr>
+              <tr><th>Ngày</th><th>Loại</th><th>Kho/BV</th><th>Mã &amp; Quy cách</th><th>SL</th><th>Đơn / Lot</th></tr>
             </thead>
             <tbody id="txBody"></tbody>
           </table>
@@ -130,33 +201,128 @@
       </div>
     </section>
 
-    <!-- TAB 3: DANH MỤC -->
+    <!-- TAB 3: HÓA ĐƠN -->
+    <section id="tab-invoice" class="hidden">
+      <div class="card no-print">
+        <h3 style="margin:0 0 8px;">Chọn đơn / ca mổ để xuất hóa đơn</h3>
+        <div class="row">
+          <select id="invSelect" onchange="renderInvoice()"></select>
+          <button type="button" class="accent" onclick="exportInvoiceCSV()">Xuất CSV đơn</button>
+          <button type="button" onclick="window.print()">In / Lưu PDF</button>
+        </div>
+      </div>
+      <div id="invoicePreview" class="card inv-box"></div>
+    </section>
+
+    <!-- TAB 4: BÁO CÁO -->
+    <section id="tab-report" class="hidden">
+      <div class="card">
+        <div class="row">
+          <select id="repYear" onchange="renderReport()">
+            <option value="">Tất cả năm</option>
+          </select>
+          <select id="repMonth" onchange="renderReport()">
+            <option value="">Tất cả tháng</option>
+            <option value="01">Tháng 01</option><option value="02">Tháng 02</option><option value="03">Tháng 03</option>
+            <option value="04">Tháng 04</option><option value="05">Tháng 05</option><option value="06">Tháng 06</option>
+            <option value="07">Tháng 07</option><option value="08">Tháng 08</option><option value="09">Tháng 09</option>
+            <option value="10">Tháng 10</option><option value="11">Tháng 11</option><option value="12">Tháng 12</option>
+          </select>
+          <select id="repKind" onchange="onRepKindChange()">
+            <option value="">Tất cả loại SP</option>
+            <option value="Nẹp">Nẹp</option>
+            <option value="Vít">Vít</option>
+          </select>
+          <select id="repGroup" onchange="renderReport()">
+            <option value="">Tất cả nhóm sản phẩm</option>
+          </select>
+          <select id="repLoc" onchange="renderReport()">
+            <option value="">Mọi kho / BV</option>
+            <option value="MAIN">Kho tổng</option>
+            <option value="BV1">Bệnh viện 1</option>
+            <option value="BV2">Bệnh viện 2</option>
+            <option value="BV3">Bệnh viện 3</option>
+            <option value="BV4">Bệnh viện 4</option>
+            <option value="BV5">Bệnh viện 5</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-kpi">
+        <div class="card"><div class="muted">Số ca / đơn</div><div class="kpi-val" id="repCases">0</div></div>
+        <div class="card"><div class="muted">Doanh thu lọc (đ)</div><div class="kpi-val" id="repRev" style="font-size:13px;">0</div></div>
+        <div class="card"><div class="muted">Tổng tiền công (đ)</div><div class="kpi-val" id="repFee" style="color:var(--ok);font-size:14px;">0</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Tổng hợp theo từng loại sản phẩm (kỳ đã lọc)</h3>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>Loại</th><th>Tên sản phẩm</th><th class="num">SL xuất</th><th class="num">Thành tiền</th></tr>
+            </thead>
+            <tbody id="repProductBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Bảng kê tiền công theo ca mổ</h3>
+        <div class="muted" style="margin-bottom:8px;">
+          Công ca: <b>&lt; 23tr = 250.000đ</b> · <b>&ge; 23tr = 350.000đ</b> · Vít rỗng 2.8: <b>+100.000đ/con</b>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>Ngày</th><th>BV / Mã đơn</th><th class="num">Giá trị đơn</th><th class="num">Công ca</th><th class="num">Vít rỗng 2.8</th><th class="num">Tổng công</th></tr>
+            </thead>
+            <tbody id="repBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DANH MỤC -->
     <section id="tab-catalog" class="hidden">
       <div class="card">
-        <h3 style="margin:0 0 10px;">Thêm nhóm nẹp / vít</h3>
-        <form onsubmit="addItem(event)" class="row">
-          <input id="itemName" placeholder="VD: Vít khóa 3.5mm" required />
-          <select id="itemKind"><option>Vít</option><option>Nẹp</option></select>
-          <input id="itemBrand" placeholder="Hãng (VD: Aplus)" />
-          <button type="submit">Thêm nhóm</button>
+        <h3 style="margin:0 0 8px;">Thêm nhóm Nẹp / Vít mới (tự sinh dải mã)</h3>
+        <form onsubmit="addGroup(event)">
+          <div class="row">
+            <input id="gName" placeholder="Tên thương mại" required />
+            <select id="gKind"><option>Nẹp</option><option>Vít</option></select>
+          </div>
+          <div class="row">
+            <input id="gPrefix" placeholder="Đầu mã (VD: 0701-)" required />
+            <input id="gMidBase" placeholder="Cụm giữa (VD: 010 hoặc 0202)" required />
+            <select id="gSideMode">
+              <option value="BOTH">Có Trái (1) &amp; Phải (0)</option>
+              <option value="R">Chỉ Phải (0)</option>
+              <option value="L">Chỉ Trái (1)</option>
+              <option value="NONE">Không phân biệt bên</option>
+            </select>
+          </div>
+          <div class="row">
+            <input type="number" id="gMin" placeholder="Size/lỗ đầu" required />
+            <input type="number" id="gMax" placeholder="Size/lỗ cuối" required />
+            <select id="gStep">
+              <option value="1">Bước 1 (mọi lỗ)</option>
+              <option value="2">Bước 2 (chỉ chẵn/lẻ)</option>
+            </select>
+            <input type="number" id="gPrice" placeholder="Đơn giá (đ)" value="0" min="0" />
+          </div>
+          <div class="row">
+            <input type="number" id="gAlert" placeholder="Ngưỡng cảnh báo tồn" value="2" min="0" />
+            <button type="submit" class="accent">Tạo nhóm &amp; sinh mã</button>
+          </div>
         </form>
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px;">Thêm size / biến thể</h3>
-        <form onsubmit="addVariant(event)" class="row">
-          <select id="varItem" required></select>
-          <input id="varSpec" placeholder="VD: Dài 24mm / Trái 8 lỗ" required />
-          <input type="number" id="varMin" value="5" min="0" style="max-width:110px;" placeholder="Min tồn" />
-          <button type="submit" class="accent">Thêm size</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 10px;">Sao lưu / Khôi phục / Xóa sạch</h3>
+        <h3 style="margin:0 0 8px;">Dữ liệu &amp; Khôi phục</h3>
         <div class="row" style="align-items:center;">
           <input type="file" accept=".json" onchange="importJSON(event)" />
-          <button type="button" class="danger" onclick="resetAll()">Xóa toàn bộ kho</button>
+          <button type="button" class="secondary" onclick="seedCatalogOnly()">Bổ sung danh mục A Plus mới</button>
+          <button type="button" class="danger" onclick="wipeAll()">Xóa trắng hoàn toàn</button>
         </div>
       </div>
     </section>
@@ -164,220 +330,26 @@
 
   <nav class="bottom">
     <button id="nav-stock" class="active" onclick="switchTab('stock')">Tồn kho</button>
-    <button id="nav-tx" onclick="switchTab('tx')">Xuất / Nhập</button>
+    <button id="nav-tx" onclick="switchTab('tx')">Xuất/Nhập</button>
+    <button id="nav-invoice" onclick="switchTab('invoice')">Hóa đơn</button>
+    <button id="nav-report" onclick="switchTab('report')">Báo cáo</button>
     <button id="nav-catalog" onclick="switchTab('catalog')">Danh mục</button>
   </nav>
 
   <script>
-    const KEY = "ortho_inv_v2";
-    const emptyData = () => ({ items: [], variants: [], batches: [], logs: [] });
+    const KEY = "ortho_inv_v5";
+    const LOC_NAMES = { MAIN:"Kho tổng", BV1:"Bệnh viện 1", BV2:"Bệnh viện 2", BV3:"Bệnh viện 3", BV4:"Bệnh viện 4", BV5:"Bệnh viện 5" };
+    const CANNULATED_28_GROUP_ID = "g26";
+    const FEE_UNDER_23M = 250000, FEE_OVER_23M = 350000, FEE_PER_CANNULATED_28 = 100000;
 
-    let db = JSON.parse(localStorage.getItem(KEY) || "null") || emptyData();
-    localStorage.removeItem("ortho_inv_v1"); // dọn dữ liệu bản cũ nếu còn
-    document.getElementById("txDate").valueAsDate = new Date();
-
-    function save() {
-      localStorage.setItem(KEY, JSON.stringify(db));
-      render();
-    }
-
-    function resetAll() {
-      if (!confirm("Bạn chắc chắn muốn xóa TOÀN BỘ danh mục, tồn kho và lịch sử xuất/nhập?")) return;
-      db = emptyData();
-      save();
-      alert("Đã xóa sạch toàn bộ dữ liệu kho.");
-    }
-
-    function switchTab(tab) {
-      ["stock", "tx", "catalog"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
-      });
-      renderSelects();
-    }
-
-    function variantQty(variantId) {
-      return db.batches.filter(b => b.variantId === variantId).reduce((s, b) => s + b.qty, 0);
-    }
-
-    function isNearExpiry(exp) {
-      if (!exp) return false;
-      const diffDays = (new Date(exp) - new Date()) / 86400000;
-      return diffDays <= 180;
-    }
-
-    function renderSelects() {
-      const varItem = document.getElementById("varItem");
-      varItem.innerHTML = db.items.length
-        ? db.items.map(i => `<option value="${i.id}">${i.name} (${i.brand || "-"})</option>`).join("")
-        : `<option value="">-- Chưa có nhóm hàng --</option>`;
-
-      const txSku = document.getElementById("txSku");
-      txSku.innerHTML = db.variants.length
-        ? db.variants.map(v => {
-            const item = db.items.find(i => i.id === v.itemId);
-            return `<option value="${v.id}">${item ? item.name : ""} — ${v.spec}</option>`;
-          }).join("")
-        : `<option value="">-- Chưa có size --</option>`;
-    }
-
-    function submitTx(e) {
-      e.preventDefault();
-      if (!txSku.value) return alert("Hãy thêm nhóm hàng và size ở tab Danh mục trước.");
-      const type = txType.value;
-      const variantId = txSku.value;
-      const qty = Number(txQty.value);
-      const date = txDate.value;
-      const lot = txLot.value.trim();
-      const exp = txExp.value;
-      const note = txNote.value.trim();
-
-      if (type === "IN" || type === "RETURN") {
-        const existing = db.batches.find(b => b.variantId === variantId && b.lot === lot);
-        if (existing) {
-          existing.qty += qty;
-          existing.importDate = date;
-          if (exp) existing.exp = exp;
-        } else {
-          db.batches.push({ id: "b" + Date.now(), variantId, lot, importDate: date, exp, qty });
-        }
-      } else {
-        const lots = db.batches
-          .filter(b => b.variantId === variantId && b.qty > 0)
-          .sort((a, b) => (a.exp || "9999-12-31").localeCompare(b.exp || "9999-12-31"));
-        const total = lots.reduce((s, b) => s + b.qty, 0);
-        if (total < qty) return alert("Không đủ tồn kho để xuất!");
-        let rem = qty;
-        for (const b of lots) {
-          const take = Math.min(b.qty, rem);
-          b.qty -= take;
-          rem -= take;
-          if (rem === 0) break;
-        }
-      }
-
-      db.logs.unshift({ id: "l" + Date.now(), type, variantId, qty, date, lot, exp, note });
-      txQty.value = ""; txNote.value = "";
-      save();
-    }
-
-    function addItem(e) {
-      e.preventDefault();
-      db.items.push({ id: "i" + Date.now(), name: itemName.value.trim(), kind: itemKind.value, brand: itemBrand.value.trim() });
-      itemName.value = ""; itemBrand.value = "";
-      save(); renderSelects();
-    }
-
-    function addVariant(e) {
-      e.preventDefault();
-      if (!varItem.value) return alert("Hãy thêm nhóm nẹp / vít trước.");
-      db.variants.push({ id: "v" + Date.now(), itemId: varItem.value, spec: varSpec.value.trim(), minStock: Number(varMin.value || 0) });
-      varSpec.value = "";
-      save(); renderSelects();
-    }
-
-    function render() {
-      renderSelects();
-      const q = (searchInput.value || "").toLowerCase();
-      const kindFilter = filterType.value;
-
-      let totalQty = 0, alerts = 0;
-      db.variants.forEach(v => {
-        const qty = variantQty(v.id);
-        totalQty += qty;
-        const nearExp = db.batches.some(b => b.variantId === v.id && b.qty > 0 && isNearExpiry(b.exp));
-        if (qty <= v.minStock || nearExp) alerts++;
-      });
-
-      kpiSku.textContent = db.variants.length;
-      kpiQty.textContent = totalQty;
-      kpiAlert.textContent = alerts;
-
-      const html = db.items
-        .filter(i => !kindFilter || i.kind === kindFilter)
-        .map(item => {
-          const vars = db.variants.filter(v => v.itemId === item.id);
-          const matchedVars = vars.filter(v => {
-            const lotsText = db.batches.filter(b => b.variantId === v.id && b.qty > 0).map(b => `${b.lot} ${b.importDate} ${b.exp}`).join(" ");
-            return !q || `${item.name} ${item.brand} ${v.spec} ${lotsText}`.toLowerCase().includes(q);
-          });
-          if (q && matchedVars.length === 0) return "";
-
-          const chips = (matchedVars.length ? matchedVars : vars).map(v => {
-            const qty = variantQty(v.id);
-            const batches = db.batches.filter(b => b.variantId === v.id && b.qty > 0);
-            const latestImport = batches.map(b => b.importDate).sort().pop() || "-";
-            const low = qty <= v.minStock;
-            return `<div class="chip ${low ? "low" : ""}">
-              <strong>${v.spec}</strong>: <span style="color:${low ? "var(--danger)" : "var(--ok)"}">${qty}</span>
-              <div class="muted">Nhập gần nhất: ${latestImport}</div>
-            </div>`;
-          }).join("");
-
-          return `<div style="padding:10px 0;border-bottom:1px solid var(--border);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>${item.name}</strong>
-              <span class="muted">${item.kind} · ${item.brand || "-"}</span>
-            </div>
-            <div class="size-chips">${chips || '<span class="muted">Chưa có size</span>'}</div>
-          </div>`;
-        }).join("");
-
-      matrixContainer.innerHTML = html || '<p class="muted">Kho đang trống. Vào tab <b>Danh mục</b> để thêm nhóm nẹp/vít và size.</p>';
-
-      txBody.innerHTML = db.logs.length
-        ? db.logs.slice(0, 50).map(l => {
-            const v = db.variants.find(x => x.id === l.variantId);
-            const item = v ? db.items.find(i => i.id === v.itemId) : null;
-            const label = l.type === "IN" ? '<span class="badge ok">Nhập</span>'
-              : l.type === "OUT" ? '<span class="badge danger-badge">Xuất</span>'
-              : '<span class="badge warn">Trả</span>';
-            return `<tr>
-              <td>${l.date}</td><td>${label}</td>
-              <td>${item ? item.name : ""} <b>${v ? v.spec : ""}</b></td>
-              <td>${l.qty}</td>
-              <td>${l.lot}<div class="muted">HSD: ${l.exp || "-"}</div></td>
-              <td>${l.note || ""}</td>
-            </tr>`;
-          }).join("")
-        : '<tr><td colspan="6" class="muted">Chưa có lịch sử xuất / nhập.</td></tr>';
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `kho-ctch-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-    }
-
-    function importJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try { db = JSON.parse(reader.result); save(); alert("Đã khôi phục dữ liệu."); }
-        catch { alert("File JSON không hợp lệ."); }
-      };
-      reader.readAsText(file);
-    }
-
-    function exportCSV() {
-      const rows = [["Date","Type","Item","Spec","Qty","Lot","Expiry","Note"]];
-      db.logs.forEach(l => {
-        const v = db.variants.find(x => x.id === l.variantId);
-        const item = v ? db.items.find(i => i.id === v.itemId) : null;
-        rows.push([l.date, l.type, item?.name || "", v?.spec || "", l.qty, l.lot, l.exp || "", l.note || ""]);
-      });
-      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `xuat-nhap-ctch-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-    }
-
-    render();
-  </script>
-</body>
-</html>
+    const CATALOG_SPECS = [
+      { id:"g1", kind:"Nẹp", name:"Nẹp khóa mâm chày chữ T", prefix:"0701-", mid:"010", sideMode:"BOTH", min:4, max:14, step:1, unit:"lỗ", price:19900000, minStock:1 },
+      { id:"g2", kind:"Nẹp", name:"Nẹp khóa mâm chày chữ L", prefix:"0702-", mid:"010", sideMode:"BOTH", min:4, max:14, step:1, unit:"lỗ", price:21500000, minStock:1 },
+      { id:"g3", kind:"Nẹp", name:"Nẹp khóa mặt sau đầu trên xương chày", prefix:"0716-", mid:"010", sideMode:"BOTH", min:2, max:6, step:1, unit:"lỗ", price:21000000, minStock:1 },
+      { id:"g4", kind:"Nẹp", name:"Nẹp khóa mắt cá trong", prefix:"0701-", mid:"000", sideMode:"BOTH", min:4, max:12, step:1, unit:"lỗ", price:19500000, minStock:1 },
+      { id:"g5", kind:"Nẹp", name:"Nẹp khóa mắt cá ngoài F.D.H", prefix:"0602-", mid:"000", sideMode:"BOTH", min:2, max:14, step:1, unit:"lỗ", price:21000000, minStock:1 },
+      { id:"g6", kind:"Nẹp", name:"Nẹp khóa gót chân", prefix:"1202-", mid:"080", sideMode:"BOTH", min:1, max:3, step:1, unit:"lỗ", price:21000000, minStock:1 },
+      { id:"g7", kind:"Nẹp", name:"Nẹp khóa nén ép 3.5", prefix:"0202-", mid:"0806", sideMode:"NONE", min:4, max:12, step:1, unit:"lỗ", price:11000000, minStock:1 },
+      { id:"g8", kind:"Nẹp", name:"Nẹp khóa mắt xích 3.5", prefix:"0201-", mid:"1405", sideMode:"NONE", min:4, max:14, step:1, unit:"lỗ", price:13000000, minStock:1 },
+      { id:"g9", kind:"Nẹp", name:"Nẹp khóa đầu xa xương đùi", prefix:"0502-", mid:"000", sideMode:"BOTH", min:6, max:16, step:1, unit:"lỗ", price:19900000, minStock:1 },
+      { id:"g1
