@@ -10,7 +10,7 @@
     :root {
       --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
       --primary: #0f172a; --accent: #0284c7; --danger: #dc2626; --warn: #d97706; --ok: #16a34a;
-      --border: #e2e8f0;
+      --purple: #6d28d9; --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
     body {
@@ -22,8 +22,9 @@
       padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     header h1 { margin: 0; font-size: 15px; font-weight: 700; }
-    .container { max-width: 1020px; margin: 0 auto; padding: 12px; }
-    .grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 12px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .grid-kpi { grid-template-columns: repeat(2, 1fr); } }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; margin-bottom: 12px;
@@ -42,7 +43,7 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip {
       border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
-      font-size: 12px; background: #f8fafc; min-width: 138px;
+      font-size: 12px; background: #f8fafc; min-width: 152px;
     }
     .chip.low { border-color: #fca5a5; background: #fef2f2; }
     .chip.near { border-color: #fcd34d; background: #fffbeb; }
@@ -50,6 +51,7 @@
     .ok { background: #dcfce7; color: var(--ok); }
     .warn { background: #fef3c7; color: var(--warn); }
     .info { background: #e0f2fe; color: var(--accent); }
+    .backup-b { background: #ede9fe; color: var(--purple); }
     .danger-b { background: #fee2e2; color: var(--danger); }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -82,12 +84,13 @@
 
   <div class="container">
     <div class="grid-kpi no-print">
-      <div class="card"><div class="muted">Tổng SKU / Size</div><div class="kpi-val" id="kpiSku">0</div></div>
-      <div class="card"><div class="muted">Tồn theo phạm vi</div><div class="kpi-val" id="kpiQty">0</div></div>
-      <div class="card"><div class="muted">Đang mượn (con/cái)</div><div class="kpi-val" id="kpiBorrow" style="color:var(--warn)">0</div></div>
+      <div class="card"><div class="muted">Tồn phạm vi</div><div class="kpi-val" id="kpiQty">0</div></div>
+      <div class="card"><div class="muted">Tổng cơ số</div><div class="kpi-val" id="kpiPar">0</div></div>
+      <div class="card"><div class="muted">Cty nợ cơ số</div><div class="kpi-val" id="kpiDebt" style="color:var(--danger)">0</div></div>
+      <div class="card"><div class="muted">Mượn / Dự phòng</div><div class="kpi-val" id="kpiSub" style="font-size:14px;color:var(--purple)">0 / 0</div></div>
     </div>
 
-    <!-- TAB 1: TỒN KHO (KHO TỔNG + 5 BỆNH VIỆN) -->
+    <!-- TAB 1: TỒN KHO -->
     <section id="tab-stock">
       <div class="card">
         <div class="row">
@@ -101,9 +104,10 @@
             <option value="BV5">Bệnh viện 5</option>
           </select>
           <select id="stockSource" onchange="render()">
-            <option value="ALL">Mọi nguồn (Cty + Mượn)</option>
+            <option value="ALL">Mọi nguồn (Cty + Mượn + Dự phòng)</option>
             <option value="COMPANY">Chỉ hàng công ty</option>
             <option value="BORROW">Chỉ hàng mượn đồng nghiệp</option>
+            <option value="BACKUP">Chỉ hàng dự phòng</option>
           </select>
         </div>
         <div class="row">
@@ -123,26 +127,31 @@
         <div class="row" style="margin-bottom:0;">
           <label class="muted" style="display:flex;align-items:center;gap:6px;">
             <input type="checkbox" id="onlyStocked" onchange="render()" style="min-width:auto;flex:none;" />
-            Chỉ hiện size có tồn / mượn / cảnh báo
+            Chỉ hiện size có tồn / cơ số / nợ Cty / cảnh báo
           </label>
         </div>
       </div>
       <div id="matrixContainer"></div>
     </section>
 
-    <!-- TAB 2: XUẤT / NHẬP / MƯỢN / ĐIỀU CHUYỂN -->
+    <!-- TAB 2: XUẤT / NHẬP -->
     <section id="tab-tx" class="hidden">
       <div class="card">
-        <h3 style="margin:0 0 10px;">Phiếu Kho tổng · Mượn · Điều chuyển BV · Xuất mổ</h3>
+        <h3 style="margin:0 0 10px;">Phiếu Kho tổng · Cơ số · Mượn · Dự phòng · Điều chuyển · Xuất mổ</h3>
         <form onsubmit="submitTx(event)">
           <div class="row">
             <select id="txType" onchange="onTxTypeChange()" required>
               <option value="IN_COMPANY">Nhập từ công ty (vào Kho tổng)</option>
+              <option value="REPLENISH_PAR">Nhận bù cơ số từ Cty (tự ghi nợ nếu thiếu)</option>
+              <option value="DEBT_ADD">Ghi nhận công ty nợ thêm cơ số</option>
+              <option value="DEBT_PAY">Công ty trả nợ cơ số (vào Kho tổng)</option>
               <option value="BORROW">Mượn đồng nghiệp (vào Kho tổng)</option>
+              <option value="IN_BACKUP">Nhập hàng dự phòng (vào Kho tổng)</option>
               <option value="TRANSFER">Điều chuyển: Kho tổng → Bệnh viện</option>
               <option value="OUT">Xuất mổ (FEFO)</option>
               <option value="RETURN_HOSP">Trả từ Bệnh viện → Kho tổng</option>
               <option value="RETURN_BORROW">Trả hàng mượn cho đồng nghiệp</option>
+              <option value="RETURN_BACKUP">Trả hàng dự phòng</option>
             </select>
             <select id="txLoc">
               <option value="MAIN">Kho tổng</option>
@@ -170,26 +179,28 @@
               <option value="L">Trái (1)</option>
               <option value="N">Không phân biệt</option>
             </select>
-            <select id="txVariant" required></select>
+            <select id="txVariant" onchange="updateParHint()" required></select>
           </div>
+          <div id="parHint" class="muted" style="margin-bottom:8px;"></div>
           <div class="row">
             <input type="number" id="txQty" min="1" placeholder="Số lượng" required />
+            <button type="button" id="btnFillGap" class="secondary hidden" onclick="fillParGap()">Điền đủ cơ số</button>
             <input type="date" id="txDate" required title="Ngày giao dịch" />
           </div>
           <div class="row">
-            <input id="txLot" placeholder="Số lô (Lot)" required />
+            <input id="txLot" placeholder="Số lô (Lot - tùy chọn)" />
             <input type="date" id="txExp" title="Hạn sử dụng" />
           </div>
           <div class="row">
             <input id="txOrderId" placeholder="Mã đơn / Ca mổ (VD: CA-01, tên BN...)" />
-            <input id="txPartner" placeholder="Đồng nghiệp cho mượn / BS / Ghi chú" />
+            <input id="txPartner" placeholder="Ghi chú nợ / Đồng nghiệp / BS" />
             <button type="submit" class="accent">Lưu phiếu</button>
           </div>
         </form>
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px;">Lịch sử xuất nhập &amp; điều chuyển</h3>
+        <h3 style="margin:0 0 10px;">Lịch sử xuất nhập &amp; bù cơ số</h3>
         <div style="overflow:auto;">
           <table>
             <thead>
@@ -218,9 +229,7 @@
     <section id="tab-report" class="hidden">
       <div class="card">
         <div class="row">
-          <select id="repYear" onchange="renderReport()">
-            <option value="">Tất cả năm</option>
-          </select>
+          <select id="repYear" onchange="renderReport()"><option value="">Tất cả năm</option></select>
           <select id="repMonth" onchange="renderReport()">
             <option value="">Tất cả tháng</option>
             <option value="01">Tháng 01</option><option value="02">Tháng 02</option><option value="03">Tháng 03</option>
@@ -233,9 +242,7 @@
             <option value="Nẹp">Nẹp</option>
             <option value="Vít">Vít</option>
           </select>
-          <select id="repGroup" onchange="renderReport()">
-            <option value="">Tất cả nhóm sản phẩm</option>
-          </select>
+          <select id="repGroup" onchange="renderReport()"><option value="">Tất cả nhóm sản phẩm</option></select>
           <select id="repLoc" onchange="renderReport()">
             <option value="">Mọi kho / BV</option>
             <option value="MAIN">Kho tổng</option>
@@ -252,15 +259,14 @@
         <div class="card"><div class="muted">Số ca / đơn</div><div class="kpi-val" id="repCases">0</div></div>
         <div class="card"><div class="muted">Doanh thu lọc (đ)</div><div class="kpi-val" id="repRev" style="font-size:13px;">0</div></div>
         <div class="card"><div class="muted">Tổng tiền công (đ)</div><div class="kpi-val" id="repFee" style="color:var(--ok);font-size:14px;">0</div></div>
+        <div class="card"><div class="muted">Vít rỗng 2.8 (con)</div><div class="kpi-val" id="repCannulated" style="color:var(--accent)">0</div></div>
       </div>
 
       <div class="card">
         <h3 style="margin:0 0 8px;">Tổng hợp theo từng loại sản phẩm (kỳ đã lọc)</h3>
         <div style="overflow:auto;">
           <table>
-            <thead>
-              <tr><th>Loại</th><th>Tên sản phẩm</th><th class="num">SL xuất</th><th class="num">Thành tiền</th></tr>
-            </thead>
+            <thead><tr><th>Loại</th><th>Tên sản phẩm</th><th class="num">SL xuất</th><th class="num">Thành tiền</th></tr></thead>
             <tbody id="repProductBody"></tbody>
           </table>
         </div>
@@ -273,16 +279,36 @@
         </div>
         <div style="overflow:auto;">
           <table>
-            <thead>
-              <tr><th>Ngày</th><th>BV / Mã đơn</th><th class="num">Giá trị đơn</th><th class="num">Công ca</th><th class="num">Vít rỗng 2.8</th><th class="num">Tổng công</th></tr>
-            </thead>
+            <thead><tr><th>Ngày</th><th>BV / Mã đơn</th><th class="num">Giá trị đơn</th><th class="num">Công ca</th><th class="num">Vít rỗng 2.8</th><th class="num">Tổng công</th></tr></thead>
             <tbody id="repBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 5: DANH MỤC -->
+    <!-- TAB 5: CƠ SỔ & NỢ CÔNG TY -->
+    <section id="tab-par" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Thiết lập cơ số &amp; theo dõi công ty nợ</h3>
+        <div class="row">
+          <input id="parSearch" placeholder="Lọc mã hoặc tên sản phẩm..." oninput="renderParTable()" />
+          <label class="muted" style="display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="onlyParIssues" onchange="renderParTable()" style="min-width:auto;flex:none;" />
+            Chỉ hiện mã có cơ số hoặc đang nợ Cty
+          </label>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>Mã &amp; Quy cách</th><th class="num">Tồn tổng</th><th class="num">Cơ số</th><th class="num">Cty nợ</th><th>Thao tác</th></tr>
+            </thead>
+            <tbody id="parBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: DANH MỤC -->
     <section id="tab-catalog" class="hidden">
       <div class="card">
         <h3 style="margin:0 0 8px;">Thêm nhóm Nẹp / Vít mới (tự sinh dải mã)</h3>
@@ -331,13 +357,14 @@
   <nav class="bottom">
     <button id="nav-stock" class="active" onclick="switchTab('stock')">Tồn kho</button>
     <button id="nav-tx" onclick="switchTab('tx')">Xuất/Nhập</button>
+    <button id="nav-par" onclick="switchTab('par')">Cơ số</button>
     <button id="nav-invoice" onclick="switchTab('invoice')">Hóa đơn</button>
     <button id="nav-report" onclick="switchTab('report')">Báo cáo</button>
     <button id="nav-catalog" onclick="switchTab('catalog')">Danh mục</button>
   </nav>
 
   <script>
-    const KEY = "ortho_inv_v5";
+    const KEY = "ortho_inv_v7";
     const LOC_NAMES = { MAIN:"Kho tổng", BV1:"Bệnh viện 1", BV2:"Bệnh viện 2", BV3:"Bệnh viện 3", BV4:"Bệnh viện 4", BV5:"Bệnh viện 5" };
     const CANNULATED_28_GROUP_ID = "g26";
     const FEE_UNDER_23M = 250000, FEE_OVER_23M = 350000, FEE_PER_CANNULATED_28 = 100000;
@@ -371,9 +398,7 @@
       { id:"g26", kind:"Vít", name:"Vít rỗng 2.8 các cỡ", prefix:"0828-", mid:"0202", sideMode:"NONE", min:4, max:30, step:2, unit:"mm", price:5000000, minStock:2, bonusPerUnit:100000 }
     ];
 
-    function safeParse(raw) {
-      try { return JSON.parse(raw); } catch { return null; }
-    }
+    function safeParse(raw) { try { return JSON.parse(raw); } catch { return null; } }
 
     function buildVariantsFromSpec(spec) {
       const sides = spec.sideMode === "BOTH"
@@ -399,11 +424,15 @@
         groups: CATALOG_SPECS.map(s => ({ id:s.id, kind:s.kind, name:s.name, brand:"A Plus", unit:s.unit, price:s.price, sideMode:s.sideMode, bonusPerUnit:s.bonusPerUnit || 0 })),
         variants: CATALOG_SPECS.flatMap(buildVariantsFromSpec),
         batches: [],
-        logs: []
+        logs: [],
+        parLevels: {},
+        companyDebt: {}
       };
     }
 
     let db = safeParse(localStorage.getItem(KEY))
+      || safeParse(localStorage.getItem("ortho_inv_v6"))
+      || safeParse(localStorage.getItem("ortho_inv_v5"))
       || safeParse(localStorage.getItem("ortho_inv_v4"))
       || safeParse(localStorage.getItem("ortho_inv_v3"))
       || createInitialDB();
@@ -412,12 +441,10 @@
     if (!Array.isArray(db.variants)) db.variants = [];
     if (!Array.isArray(db.batches)) db.batches = [];
     if (!Array.isArray(db.logs)) db.logs = [];
+    if (!db.parLevels || typeof db.parLevels !== "object") db.parLevels = {};
+    if (!db.companyDebt || typeof db.companyDebt !== "object") db.companyDebt = {};
 
-    db.batches = db.batches.map(b => ({
-      loc: (b && b.loc) || "MAIN",
-      source: (b && b.source) || "COMPANY",
-      ...(b || {})
-    }));
+    db.batches = db.batches.map(b => ({ loc:"MAIN", source:"COMPANY", lot:"", ...(b||{}) }));
 
     function ensureNewCatalogItems() {
       const fresh = createInitialDB();
@@ -443,27 +470,51 @@
     }
     function fmtMoney(n) { return (Number(n) || 0).toLocaleString("vi-VN"); }
     function nearExp(exp) { return exp && ((new Date(exp) - new Date()) / 86400000) <= 180; }
+    function getPar(vid) { return Math.max(0, Number(db.parLevels[vid]) || 0); }
+    function getDebt(vid) { return Math.max(0, Number(db.companyDebt[vid]) || 0); }
 
     function onTxTypeChange() {
       const t = txType.value;
       txTargetLoc.classList.toggle("hidden", t !== "TRANSFER");
-      if (t === "IN_COMPANY" || t === "BORROW" || t === "TRANSFER" || t === "RETURN_BORROW") {
+      btnFillGap.classList.toggle("hidden", t !== "REPLENISH_PAR");
+      if (["IN_COMPANY","REPLENISH_PAR","DEBT_ADD","DEBT_PAY","BORROW","IN_BACKUP","TRANSFER","RETURN_BORROW","RETURN_BACKUP"].includes(t)) {
         txLoc.value = "MAIN";
       }
+      updateParHint();
+    }
+
+    function updateParHint() {
+      const vid = txVariant.value;
+      if (!vid) { parHint.textContent = ""; return; }
+      const totalStock = batchQty(vid, "ALL", "ALL");
+      const par = getPar(vid);
+      const debt = getDebt(vid);
+      const gap = Math.max(0, par - totalStock);
+      parHint.innerHTML = `Tồn tổng: <b>${totalStock}</b> · Cơ số: <b>${par}</b> · Thiếu cơ số: <b>${gap}</b> · Cty đang nợ: <b style="color:var(--danger)">${debt}</b>`;
+    }
+
+    function fillParGap() {
+      const vid = txVariant.value;
+      if (!vid) return;
+      const gap = Math.max(0, getPar(vid) - batchQty(vid, "ALL", "ALL"));
+      if (gap > 0) txQty.value = gap;
     }
 
     function switchTab(t) {
-      ["stock","tx","invoice","report","catalog"].forEach(x => {
+      ["stock","tx","par","invoice","report","catalog"].forEach(x => {
         document.getElementById("tab-" + x).classList.toggle("hidden", x !== t);
         document.getElementById("nav-" + x).classList.toggle("active", x === t);
       });
       populateGroupSelect();
+      if (t === "par") renderParTable();
       if (t === "invoice") renderInvoiceTab();
       if (t === "report") { populateReportFilters(); renderReport(); }
     }
 
     function populateGroupSelect() {
+      const cur = txGroup.value;
       txGroup.innerHTML = db.groups.map(g => `<option value="${g.id}">${g.kind}: ${g.name}</option>`).join("");
+      if (cur && db.groups.some(g => g.id === cur)) txGroup.value = cur;
       populateVariantSelect();
     }
 
@@ -473,12 +524,14 @@
       txVariant.innerHTML = list.length
         ? list.map(v => `<option value="${v.id}">${v.code} — ${v.label}</option>`).join("")
         : `<option value="">Không có mã phù hợp</option>`;
+      updateParHint();
     }
 
     function addBatchQty(vid, loc, source, lot, date, exp, qty) {
-      const ex = db.batches.find(b => b.variantId === vid && b.loc === loc && b.source === source && b.lot === lot);
+      const normLot = (lot || "").trim();
+      const ex = db.batches.find(b => b.variantId === vid && b.loc === loc && b.source === source && (b.lot || "") === normLot);
       if (ex) { ex.qty += qty; ex.importDate = date; if (exp) ex.exp = exp; }
-      else db.batches.push({ id:"b"+Date.now()+Math.random().toString(36).slice(2,6), variantId:vid, loc, source, lot, importDate:date, exp, qty });
+      else db.batches.push({ id:"b"+Date.now()+Math.random().toString(36).slice(2,6), variantId:vid, loc, source, lot:normLot, importDate:date, exp, qty });
     }
 
     function deductFEFO(vid, loc, qty, sourceFilter = null) {
@@ -492,7 +545,7 @@
       for (const b of lots) {
         const take = Math.min(b.qty, rem);
         b.qty -= take; rem -= take;
-        taken.push({ source: b.source, lot: b.lot, exp: b.exp, qty: take });
+        taken.push({ source: b.source, lot: b.lot || "", exp: b.exp, qty: take });
         if (!rem) break;
       }
       return taken;
@@ -513,8 +566,26 @@
 
       if (type === "IN_COMPANY") {
         addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, qty);
+      } else if (type === "REPLENISH_PAR") {
+        const currentTotal = batchQty(vid, "ALL", "ALL");
+        const par = getPar(vid);
+        const expectedGap = Math.max(0, par - currentTotal);
+        addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, qty);
+        const stillShort = Math.max(0, expectedGap - qty);
+        if (stillShort > 0) {
+          db.companyDebt[vid] = getDebt(vid) + stillShort;
+        }
+      } else if (type === "DEBT_ADD") {
+        db.companyDebt[vid] = getDebt(vid) + qty;
+      } else if (type === "DEBT_PAY") {
+        const debt = getDebt(vid);
+        const pay = Math.min(debt, qty);
+        db.companyDebt[vid] = Math.max(0, debt - qty);
+        addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, pay || qty);
       } else if (type === "BORROW") {
         addBatchQty(vid, "MAIN", "BORROW", lot, date, exp, qty);
+      } else if (type === "IN_BACKUP") {
+        addBatchQty(vid, "MAIN", "BACKUP", lot, date, exp, qty);
       } else if (type === "TRANSFER") {
         const taken = deductFEFO(vid, "MAIN", qty);
         if (!taken) return alert("Kho tổng không đủ tồn để điều chuyển!");
@@ -527,14 +598,71 @@
       } else if (type === "RETURN_BORROW") {
         const taken = deductFEFO(vid, "MAIN", qty, "BORROW");
         if (!taken) return alert("Hàng mượn ở Kho tổng không đủ để trả đồng nghiệp!");
+      } else if (type === "RETURN_BACKUP") {
+        const taken = deductFEFO(vid, "MAIN", qty, "BACKUP");
+        if (!taken) return alert("Hàng dự phòng ở Kho tổng không đủ để trả!");
       } else if (type === "OUT") {
         const taken = deductFEFO(vid, loc, qty);
         if (!taken) return alert(`${LOC_NAMES[loc]} không đủ tồn để xuất mổ!`);
       }
 
       db.logs.unshift({ id:"l"+Date.now(), type, loc, targetLoc: type==="TRANSFER" ? targetLoc : "", variantId:vid, qty, unitPrice, date, lot, exp, orderId, partner });
-      txQty.value = ""; txPartner.value = "";
+      txQty.value = ""; txLot.value = ""; txPartner.value = "";
       save();
+    }
+
+    function setParLevel(vid, val) {
+      db.parLevels[vid] = Math.max(0, Number(val) || 0);
+      try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) {}
+      renderKpiOnly();
+    }
+
+    function quickDebtAdd(vid) {
+      const n = Number(prompt("Nhập số lượng công ty nợ thêm:"));
+      if (!n || n <= 0) return;
+      db.companyDebt[vid] = getDebt(vid) + n;
+      db.logs.unshift({ id:"l"+Date.now(), type:"DEBT_ADD", loc:"MAIN", targetLoc:"", variantId:vid, qty:n, unitPrice:0, date:new Date().toISOString().slice(0,10), lot:"", exp:"", orderId:"NỢ CƠ SỐ", partner:"Ghi nhanh" });
+      save(); renderParTable();
+    }
+
+    function quickDebtPay(vid) {
+      const debt = getDebt(vid);
+      if (!debt) return alert("Mã này không có nợ công ty.");
+      const raw = prompt(`Công ty đang nợ ${debt}. Nhập số lượng trả:`, debt);
+      const pay = Number(raw);
+      if (!pay || pay <= 0) return;
+      db.companyDebt[vid] = Math.max(0, debt - pay);
+      addBatchQty(vid, "MAIN", "COMPANY", "", new Date().toISOString().slice(0,10), "", Math.min(debt, pay));
+      db.logs.unshift({ id:"l"+Date.now(), type:"DEBT_PAY", loc:"MAIN", targetLoc:"", variantId:vid, qty:Math.min(debt, pay), unitPrice:0, date:new Date().toISOString().slice(0,10), lot:"", exp:"", orderId:"TRẢ NỢ CƠ SỐ", partner:"Trả nhanh" });
+      save(); renderParTable();
+    }
+
+    function renderParTable() {
+      const q = (parSearch.value || "").toLowerCase();
+      const onlyIssue = onlyParIssues.checked;
+      const rows = db.variants.filter(v => {
+        const g = db.groups.find(x => x.id === v.groupId);
+        const par = getPar(v.id), debt = getDebt(v.id);
+        if (onlyIssue && par === 0 && debt === 0) return false;
+        if (!q) return true;
+        return `${g?.name || ""} ${v.code} ${v.label}`.toLowerCase().includes(q);
+      }).slice(0, 120);
+
+      parBody.innerHTML = rows.map(v => {
+        const g = db.groups.find(x => x.id === v.groupId);
+        const total = batchQty(v.id, "ALL", "ALL");
+        const par = getPar(v.id), debt = getDebt(v.id);
+        return `<tr>
+          <td><b>${v.code}</b><div class="muted">${g?.name || ""} · ${v.label}</div></td>
+          <td class="num">${total}</td>
+          <td class="num"><input type="number" min="0" value="${par}" style="width:70px;min-width:70px;padding:5px;" onchange="setParLevel('${v.id}', this.value)" /></td>
+          <td class="num"><b style="color:${debt ? "var(--danger)" : "var(--muted)"}">${debt}</b></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="secondary" style="padding:5px 7px;font-size:11px;" onclick="quickDebtAdd('${v.id}')">+Nợ</button>
+            <button type="button" class="accent" style="padding:5px 7px;font-size:11px;" onclick="quickDebtPay('${v.id}')">Trả nợ</button>
+          </td>
+        </tr>`;
+      }).join("") || '<tr><td colspan="5" class="muted">Không có mã khớp.</td></tr>';
     }
 
     function addGroup(e) {
@@ -555,7 +683,7 @@
     function seedCatalogOnly() { ensureNewCatalogItems(); save(); populateGroupSelect(); alert("Đã cập nhật danh mục A Plus."); }
     function wipeAll() {
       if (!confirm("Xóa trắng toàn bộ danh mục, tồn kho và lịch sử?")) return;
-      db = { groups:[], variants:[], batches:[], logs:[] };
+      db = { groups:[], variants:[], batches:[], logs:[], parLevels:{}, companyDebt:{} };
       save(); populateGroupSelect();
     }
 
@@ -572,10 +700,7 @@
         const loc = l.loc || "MAIN";
         const key = `${l.date}__${loc}__${l.orderId || "NO-ORDER"}`;
         if (!map.has(key)) {
-          map.set(key, {
-            key, date:l.date, loc, orderId:l.orderId || "(Chưa đặt mã đơn)", partner:l.partner || "",
-            lines:[], subtotal:0, cannulatedQty:0, baseFee:0, bonusFee:0, totalFee:0
-          });
+          map.set(key, { key, date:l.date, loc, orderId:l.orderId || "(Chưa đặt mã đơn)", partner:l.partner || "", lines:[], subtotal:0, cannulatedQty:0, baseFee:0, bonusFee:0, totalFee:0 });
         }
         const ord = map.get(key);
         const v = db.variants.find(x => x.id === l.variantId);
@@ -617,10 +742,7 @@
         </tr>`).join("");
       invoicePreview.innerHTML = `
         <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:10px;">
-          <div>
-            <h2 style="margin:0;font-size:16px;">HÓA ĐƠN BÁN HÀNG</h2>
-            <div class="muted">Đơn / Ca: <b>${ord.orderId}</b> · ${LOC_NAMES[ord.loc] || ord.loc}</div>
-          </div>
+          <div><h2 style="margin:0;font-size:16px;">HÓA ĐƠN BÁN HÀNG</h2><div class="muted">Đơn / Ca: <b>${ord.orderId}</b> · ${LOC_NAMES[ord.loc] || ord.loc}</div></div>
           <div style="text-align:right;"><div class="muted">Ngày: <b>${ord.date}</b></div><div class="muted">A Plus</div></div>
         </div>
         <table><thead><tr><th>#</th><th>Sản phẩm</th><th>Lot/HSD</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
@@ -635,7 +757,7 @@
       const ord = buildOrders().find(o => o.key === invSelect.value);
       if (!ord) return alert("Chưa có hóa đơn.");
       const rows = [["HOA DON", ord.orderId, ord.date, LOC_NAMES[ord.loc] || ord.loc], ["STT","Ma","Ten","Quy cach","Lot","SL","Don gia","Thanh tien"]];
-      ord.lines.forEach((ln, i) => rows.push([i+1, ln.code, ln.groupName, ln.specLabel, ln.lot, ln.qty, ln.unitPrice, ln.lineTotal]));
+      ord.lines.forEach((ln, i) => rows.push([i+1, ln.code, ln.groupName, ln.specLabel, ln.lot || "-", ln.qty, ln.unitPrice, ln.lineTotal]));
       rows.push(["","","","","","","Tong hang", ord.subtotal], ["","","","","","","Tong cong", ord.totalFee]);
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
@@ -668,16 +790,15 @@
         const [oy, om] = (o.date || "").split("-");
         if (y && oy !== y) return false;
         if (m && om !== m) return false;
-        if (kind || gid) {
-          return o.lines.some(ln => (!kind || ln.kind === kind) && (!gid || ln.groupId === gid));
-        }
+        if (kind || gid) return o.lines.some(ln => (!kind || ln.kind === kind) && (!gid || ln.groupId === gid));
         return true;
       });
 
       const prodMap = new Map();
-      let rev = 0, fee = 0;
+      let rev = 0, fee = 0, totalCannulated = 0;
       orders.forEach(o => {
         fee += o.totalFee;
+        totalCannulated += o.cannulatedQty;
         o.lines.forEach(ln => {
           if (kind && ln.kind !== kind) return;
           if (gid && ln.groupId !== gid) return;
@@ -691,6 +812,7 @@
       repCases.textContent = orders.length;
       repRev.textContent = fmtMoney(rev);
       repFee.textContent = fmtMoney(fee);
+      repCannulated.textContent = totalCannulated;
 
       const prods = Array.from(prodMap.values()).sort((a,b) => b.total - a.total);
       repProductBody.innerHTML = prods.length
@@ -699,30 +821,36 @@
 
       repBody.innerHTML = orders.length
         ? orders.map(o => `<tr>
-            <td>${o.date}</td>
-            <td><b>${o.orderId}</b><div class="muted">${LOC_NAMES[o.loc] || o.loc}</div></td>
-            <td class="num">${fmtMoney(o.subtotal)}</td>
-            <td class="num">${fmtMoney(o.baseFee)}</td>
+            <td>${o.date}</td><td><b>${o.orderId}</b><div class="muted">${LOC_NAMES[o.loc] || o.loc}</div></td>
+            <td class="num">${fmtMoney(o.subtotal)}</td><td class="num">${fmtMoney(o.baseFee)}</td>
             <td class="num">${o.cannulatedQty ? `${o.cannulatedQty} (+${fmtMoney(o.bonusFee)})` : "0"}</td>
             <td class="num"><b style="color:var(--ok);">${fmtMoney(o.totalFee)}</b></td>
           </tr>`).join("")
         : '<tr><td colspan="6" class="muted">Không có ca mổ nào.</td></tr>';
     }
 
+    function renderKpiOnly() {
+      const scope = stockScope.value, source = stockSource.value;
+      let totalScopeQty = 0, totalPar = 0, totalDebt = 0, totalBorrow = 0, totalBackup = 0;
+      db.variants.forEach(v => {
+        totalScopeQty += batchQty(v.id, scope, source);
+        totalPar += getPar(v.id);
+        totalDebt += getDebt(v.id);
+        totalBorrow += batchQty(v.id, scope === "ALL" ? "ALL" : scope, "BORROW");
+        totalBackup += batchQty(v.id, scope === "ALL" ? "ALL" : scope, "BACKUP");
+      });
+      kpiQty.textContent = totalScopeQty;
+      kpiPar.textContent = totalPar;
+      kpiDebt.textContent = totalDebt;
+      kpiSub.textContent = `${totalBorrow} / ${totalBackup}`;
+    }
+
     function render() {
       populateGroupSelect();
+      renderKpiOnly();
       const scope = stockScope.value, source = stockSource.value;
       const q = (searchInput.value || "").toLowerCase();
       const kindF = filterKind.value, sideF = filterSide.value, onlyF = onlyStocked.checked;
-
-      let totalScopeQty = 0, totalBorrow = 0;
-      db.variants.forEach(v => {
-        totalScopeQty += batchQty(v.id, scope, source);
-        totalBorrow += batchQty(v.id, scope === "ALL" ? "ALL" : scope, "BORROW");
-      });
-      kpiSku.textContent = db.variants.length;
-      kpiQty.textContent = totalScopeQty;
-      kpiBorrow.textContent = totalBorrow;
 
       matrixContainer.innerHTML = db.groups
         .filter(g => !kindF || g.kind === kindF)
@@ -730,8 +858,9 @@
           const vars = db.variants.filter(v => v.groupId === g.id && (!sideF || v.side === sideF));
           const filtered = vars.filter(v => {
             const qv = batchQty(v.id, scope, source);
+            const par = getPar(v.id), debt = getDebt(v.id);
             const hasAlert = db.batches.some(b => b.variantId === v.id && (scope==="ALL"||b.loc===scope) && b.qty > 0 && nearExp(b.exp));
-            if (onlyF && qv === 0 && !hasAlert) return false;
+            if (onlyF && qv === 0 && par === 0 && debt === 0 && !hasAlert) return false;
             if (!q) return true;
             const lots = db.batches.filter(b => b.variantId === v.id && b.qty > 0).map(b => b.lot).join(" ");
             return `${g.name} ${v.code} ${v.label} ${lots}`.toLowerCase().includes(q);
@@ -740,17 +869,15 @@
 
           const chips = filtered.map(v => {
             const qv = batchQty(v.id, scope, source);
-            const cQty = batchQty(v.id, scope, "COMPANY");
-            const bQty = batchQty(v.id, scope, "BORROW");
+            const par = getPar(v.id), debt = getDebt(v.id);
             const batches = db.batches.filter(b => b.variantId === v.id && (scope==="ALL"||b.loc===scope) && b.qty > 0);
-            const lastIn = batches.map(b => b.importDate).sort().pop() || "-";
             const isNear = batches.some(b => nearExp(b.exp));
-            const isLow = qv > 0 && qv <= v.minStock;
-            return `<div class="chip ${isLow ? "low" : isNear ? "near" : ""}">
+            const shortPar = par > 0 && batchQty(v.id, "ALL", "ALL") < par;
+            return `<div class="chip ${debt > 0 ? "low" : (shortPar || isNear) ? "near" : ""}">
               <div style="font-weight:700;">${v.code}</div>
               <div class="muted">${v.label}</div>
-              <div>Tồn: <b style="color:${qv ? "var(--ok)" : "var(--muted)"}">${qv}</b> <span class="muted">(Cty:${cQty}/Mượn:${bQty})</span></div>
-              <div class="muted">Nhập: ${lastIn}</div>
+              <div>Tồn: <b style="color:${qv ? "var(--ok)" : "var(--muted)"}">${qv}</b> · CS:${par}</div>
+              <div class="muted">Nợ Cty: <b style="color:${debt ? "var(--danger)" : "var(--muted)"}">${debt}</b></div>
             </div>`;
           }).join("");
 
@@ -765,11 +892,16 @@
 
       const typeBadge = t => ({
         IN_COMPANY:'<span class="badge ok">Nhập Cty</span>',
+        REPLENISH_PAR:'<span class="badge info">Bù cơ số</span>',
+        DEBT_ADD:'<span class="badge danger-b">Cty nợ</span>',
+        DEBT_PAY:'<span class="badge ok">Trả nợ CS</span>',
         BORROW:'<span class="badge warn">Mượn</span>',
+        IN_BACKUP:'<span class="badge backup-b">Dự phòng</span>',
         TRANSFER:'<span class="badge info">Chuyển BV</span>',
         OUT:'<span class="badge danger-b">Xuất mổ</span>',
         RETURN_HOSP:'<span class="badge info">Trả kho</span>',
-        RETURN_BORROW:'<span class="badge warn">Trả mượn</span>'
+        RETURN_BORROW:'<span class="badge warn">Trả mượn</span>',
+        RETURN_BACKUP:'<span class="badge backup-b">Trả DP</span>'
       }[t] || t);
 
       txBody.innerHTML = db.logs.slice(0, 80).map(l => {
@@ -780,7 +912,7 @@
           <td>${l.date}</td><td>${typeBadge(l.type)}</td><td>${locText}</td>
           <td><b>${v ? v.code : ""}</b><div class="muted">${g ? g.name : ""} · ${v ? v.label : ""}</div></td>
           <td>${l.qty}</td>
-          <td>${l.orderId || "-"}<div class="muted">${l.lot}</div></td>
+          <td>${l.orderId || "-"}<div class="muted">${l.lot || "-"}</div></td>
         </tr>`;
       }).join("") || '<tr><td colspan="6" class="muted">Chưa có phiếu.</td></tr>';
     }
@@ -803,7 +935,9 @@
         if (!Array.isArray(db.variants)) db.variants = [];
         if (!Array.isArray(db.batches)) db.batches = [];
         if (!Array.isArray(db.logs)) db.logs = [];
-        db.batches = db.batches.map(b => ({ loc:"MAIN", source:"COMPANY", ...(b||{}) }));
+        if (!db.parLevels) db.parLevels = {};
+        if (!db.companyDebt) db.companyDebt = {};
+        db.batches = db.batches.map(b => ({ loc:"MAIN", source:"COMPANY", lot:"", ...(b||{}) }));
         ensureNewCatalogItems();
         save();
         alert("Đã khôi phục.");
@@ -816,7 +950,7 @@
       db.logs.forEach(l => {
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
-        rows.push([l.date, l.type, LOC_NAMES[l.loc]||"", LOC_NAMES[l.targetLoc]||"", l.orderId||"", v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot, l.exp||"", l.partner||""]);
+        rows.push([l.date, l.type, LOC_NAMES[l.loc]||"", LOC_NAMES[l.targetLoc]||"", l.orderId||"", v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot || "-", l.exp||"", l.partner||""]);
       });
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
