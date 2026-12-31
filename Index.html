@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Kho Nẹp Vít CTCH</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --primary: #0f172a; --accent: #0284c7; --danger: #dc2626; --warn: #d97706; --ok: #16a34a;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding-bottom: 84px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--primary); color: #fff;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+    .container { max-width: 920px; margin: 0 auto; padding: 14px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    input, select, button, textarea {
+      font: inherit; border-radius: 8px; border: 1px solid var(--border); padding: 9px 11px;
+    }
+    input, select, textarea { background: #fff; color: var(--text); flex: 1; min-width: 130px; }
+    button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.accent { background: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .ok { background: #dcfce7; color: var(--ok); }
+    .warn { background: #fef3c7; color: var(--warn); }
+    .danger { background: #fee2e2; color: var(--danger); }
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    }
+    nav.bottom button { background: transparent; color: var(--muted); flex: 1; padding: 8px 4px; font-size: 12px; }
+    nav.bottom button.active { color: var(--accent); background: #f0f9ff; }
+    .hidden { display: none; }
+    .size-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: #f8fafc; }
+    .chip.low { border-color: #fca5a5; background: #fef2f2; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kho Nẹp Vít CTCH</h1>
+    <div style="display:flex;gap:6px;">
+      <button class="secondary" style="padding:6px 10px;font-size:12px;" onclick="exportCSV()">CSV</button>
+      <button class="secondary" style="padding:6px 10px;font-size:12px;" onclick="exportJSON()">Backup</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid-kpi">
+      <div class="card"><div class="muted">Tổng SKU / Size</div><div class="kpi-val" id="kpiSku">0</div></div>
+      <div class="card"><div class="muted">Tổng tồn kho</div><div class="kpi-val" id="kpiQty">0</div></div>
+      <div class="card"><div class="muted">Sắp hết / Cận date</div><div class="kpi-val" id="kpiAlert" style="color:var(--danger)">0</div></div>
+    </div>
+
+    <!-- TAB 1: TỒN KHO -->
+    <section id="tab-stock">
+      <div class="card">
+        <div class="row">
+          <input id="searchInput" placeholder="Tìm tên nẹp/vít, hãng, size, số lô..." oninput="render()" />
+          <select id="filterType" onchange="render()">
+            <option value="">Tất cả loại</option>
+            <option value="Nẹp">Nẹp</option>
+            <option value="Vít">Vít</option>
+          </select>
+        </div>
+        <div id="matrixContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: XUẤT / NHẬP -->
+    <section id="tab-tx" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Tạo phiếu Xuất / Nhập</h3>
+        <form id="txForm" onsubmit="submitTx(event)">
+          <div class="row">
+            <select id="txType" required>
+              <option value="IN">Nhập kho</option>
+              <option value="OUT">Xuất mổ</option>
+              <option value="RETURN">Trả lại sau mổ</option>
+            </select>
+            <select id="txSku" required></select>
+          </div>
+          <div class="row">
+            <input type="number" id="txQty" min="1" placeholder="Số lượng" required />
+            <input type="date" id="txDate" required />
+          </div>
+          <div class="row">
+            <input id="txLot" placeholder="Số lô (Lot)" required />
+            <input type="date" id="txExp" title="Hạn sử dụng" />
+          </div>
+          <div class="row">
+            <input id="txNote" placeholder="Ghi chú (BV, BS, mã ca mổ, nguồn nhập...)" />
+            <button type="submit" class="accent">Lưu phiếu</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Lịch sử xuất nhập</h3>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>Ngày</th><th>Loại</th><th>SKU / Size</th><th>SL</th><th>Lot / HSD</th><th>Ghi chú</th></tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DANH MỤC -->
+    <section id="tab-catalog" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Thêm nhóm nẹp / vít</h3>
+        <form onsubmit="addItem(event)" class="row">
+          <input id="itemName" placeholder="VD: Vít khóa 3.5mm" required />
+          <select id="itemKind"><option>Vít</option><option>Nẹp</option></select>
+          <input id="itemBrand" placeholder="Hãng (VD: Aplus)" />
+          <button type="submit">Thêm nhóm</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Thêm size / biến thể</h3>
+        <form onsubmit="addVariant(event)" class="row">
+          <select id="varItem" required></select>
+          <input id="varSpec" placeholder="VD: Dài 24mm / Trái 8 lỗ" required />
+          <input type="number" id="varMin" value="5" min="0" style="max-width:110px;" placeholder="Min tồn" />
+          <button type="submit" class="accent">Thêm size</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Khôi phục dữ liệu (JSON)</h3>
+        <input type="file" accept=".json" onchange="importJSON(event)" />
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom">
+    <button id="nav-stock" class="active" onclick="switchTab('stock')">Tồn kho</button>
+    <button id="nav-tx" onclick="switchTab('tx')">Xuất / Nhập</button>
+    <button id="nav-catalog" onclick="switchTab('catalog')">Danh mục</button>
+  </nav>
+
+  <script>
+    const KEY = "ortho_inv_v1";
+    const defaultData = {
+      items: [
+        { id: "i1", name: "Vít khóa 3.5mm", kind: "Vít", brand: "Aplus" },
+        { id: "i2", name: "Nẹp khóa đầu dưới xương chày", kind: "Nẹp", brand: "Aplus" }
+      ],
+      variants: [
+        { id: "v1", itemId: "i1", spec: "20mm", minStock: 5 },
+        { id: "v2", itemId: "i1", spec: "24mm", minStock: 5 },
+        { id: "v3", itemId: "i1", spec: "30mm", minStock: 5 },
+        { id: "v4", itemId: "i2", spec: "Trái - 6 lỗ", minStock: 2 }
+      ],
+      batches: [
+        { id: "b1", variantId: "v1", lot: "LOT26A", importDate: "2026-11-10", exp: "2028-11-10", qty: 12 },
+        { id: "b2", variantId: "v2", lot: "LOT26B", importDate: "2026-12-01", exp: "2027-04-01", qty: 3 },
+        { id: "b3", variantId: "v4", lot: "LOT26C", importDate: "2026-10-15", exp: "2029-10-15", qty: 2 }
+      ],
+      logs: [
+        { id: "l1", type: "IN", variantId: "v1", qty: 12, date: "2026-11-10", lot: "LOT26A", exp: "2028-11-10", note: "Nhập đợt đầu" }
+      ]
+    };
+
+    let db = JSON.parse(localStorage.getItem(KEY) || "null") || structuredClone(defaultData);
+    document.getElementById("txDate").valueAsDate = new Date();
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(db));
+      render();
+    }
+
+    function switchTab(tab) {
+      ["stock", "tx", "catalog"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+      });
+      renderSelects();
+    }
+
+    function variantQty(variantId) {
+      return db.batches.filter(b => b.variantId === variantId).reduce((s, b) => s + b.qty, 0);
+    }
+
+    function isNearExpiry(exp) {
+      if (!exp) return false;
+      const diffDays = (new Date(exp) - new Date()) / 86400000;
+      return diffDays <= 180;
+    }
+
+    function renderSelects() {
+      const varItem = document.getElementById("varItem");
+      varItem.innerHTML = db.items.map(i => `<option value="${i.id}">${i.name} (${i.brand || "-"})</option>`).join("");
+
+      const txSku = document.getElementById("txSku");
+      txSku.innerHTML = db.variants.map(v => {
+        const item = db.items.find(i => i.id === v.itemId);
+        return `<option value="${v.id}">${item ? item.name : ""} — ${v.spec}</option>`;
+      }).join("");
+    }
+
+    function submitTx(e) {
+      e.preventDefault();
+      const type = txType.value;
+      const variantId = txSku.value;
+      const qty = Number(txQty.value);
+      const date = txDate.value;
+      const lot = txLot.value.trim();
+      const exp = txExp.value;
+      const note = txNote.value.trim();
+
+      if (type === "IN" || type === "RETURN") {
+        const existing = db.batches.find(b => b.variantId === variantId && b.lot === lot);
+        if (existing) {
+          existing.qty += qty;
+          existing.importDate = date;
+          if (exp) existing.exp = exp;
+        } else {
+          db.batches.push({ id: "b" + Date.now(), variantId, lot, importDate: date, exp, qty });
+        }
+      } else {
+        // FEFO: ưu tiên lô cận date trước
+        const lots = db.batches
+          .filter(b => b.variantId === variantId && b.qty > 0)
+          .sort((a, b) => (a.exp || "9999-12-31").localeCompare(b.exp || "9999-12-31"));
+        const total = lots.reduce((s, b) => s + b.qty, 0);
+        if (total < qty) return alert("Không đủ tồn kho để xuất!");
+        let rem = qty;
+        for (const b of lots) {
+          const take = Math.min(b.qty, rem);
+          b.qty -= take;
+          rem -= take;
+          if (rem === 0) break;
+        }
+      }
+
+      db.logs.unshift({ id: "l" + Date.now(), type, variantId, qty, date, lot, exp, note });
+      txQty.value = ""; txNote.value = "";
+      save();
+    }
+
+    function addItem(e) {
+      e.preventDefault();
+      db.items.push({ id: "i" + Date.now(), name: itemName.value.trim(), kind: itemKind.value, brand: itemBrand.value.trim() });
+      itemName.value = ""; itemBrand.value = "";
+      save(); renderSelects();
+    }
+
+    function addVariant(e) {
+      e.preventDefault();
+      db.variants.push({ id: "v" + Date.now(), itemId: varItem.value, spec: varSpec.value.trim(), minStock: Number(varMin.value || 0) });
+      varSpec.value = "";
+      save(); renderSelects();
+    }
+
+    function render() {
+      renderSelects();
+      const q = (searchInput.value || "").toLowerCase();
+      const kindFilter = filterType.value;
+
+      let totalQty = 0, alerts = 0;
+      db.variants.forEach(v => {
+        const qty = variantQty(v.id);
+        totalQty += qty;
+        const nearExp = db.batches.some(b => b.variantId === v.id && b.qty > 0 && isNearExpiry(b.exp));
+        if (qty <= v.minStock || nearExp) alerts++;
+      });
+
+      kpiSku.textContent = db.variants.length;
+      kpiQty.textContent = totalQty;
+      kpiAlert.textContent = alerts;
+
+      const html = db.items
+        .filter(i => !kindFilter || i.kind === kindFilter)
+        .map(item => {
+          const vars = db.variants.filter(v => v.itemId === item.id);
+          const matchedVars = vars.filter(v => {
+            const lotsText = db.batches.filter(b => b.variantId === v.id && b.qty > 0).map(b => `${b.lot} ${b.importDate} ${b.exp}`).join(" ");
+            return !q || `${item.name} ${item.brand} ${v.spec} ${lotsText}`.toLowerCase().includes(q);
+          });
+          if (q && matchedVars.length === 0) return "";
+
+          const chips = (matchedVars.length ? matchedVars : vars).map(v => {
+            const qty = variantQty(v.id);
+            const batches = db.batches.filter(b => b.variantId === v.id && b.qty > 0);
+            const latestImport = batches.map(b => b.importDate).sort().pop() || "-";
+            const low = qty <= v.minStock;
+            return `<div class="chip ${low ? "low" : ""}">
+              <strong>${v.spec}</strong>: <span style="color:${low ? "var(--danger)" : "var(--ok)"}">${qty}</span>
+              <div class="muted">Nhập gần nhất: ${latestImport}</div>
+            </div>`;
+          }).join("");
+
+          return `<div style="padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${item.name}</strong>
+              <span class="muted">${item.kind} · ${item.brand || "-"}</span>
+            </div>
+            <div class="size-chips">${chips || '<span class="muted">Chưa có size</span>'}</div>
+          </div>`;
+        }).join("");
+
+      matrixContainer.innerHTML = html || '<p class="muted">Không có dữ liệu phù hợp.</p>';
+
+      txBody.innerHTML = db.logs.slice(0, 50).map(l => {
+        const v = db.variants.find(x => x.id === l.variantId);
+        const item = v ? db.items.find(i => i.id === v.itemId) : null;
+        const label = l.type === "IN" ? '<span class="badge ok">Nhập</span>'
+          : l.type === "OUT" ? '<span class="badge danger">Xuất</span>'
+          : '<span class="badge warn">Trả</span>';
+        return `<tr>
+          <td>${l.date}</td><td>${label}</td>
+          <td>${item ? item.name : ""} <b>${v ? v.spec : ""}</b></td>
+          <td>${l.qty}</td>
+          <td>${l.lot}<div class="muted">HSD: ${l.exp || "-"}</div></td>
+          <td>${l.note || ""}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `kho-ctch-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { db = JSON.parse(reader.result); save(); alert("Đã khôi phục dữ liệu."); }
+        catch { alert("File JSON không hợp lệ."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const rows = [["Date","Type","Item","Spec","Qty","Lot","Expiry","Note"]];
+      db.logs.forEach(l => {
+        const v = db.variants.find(x => x.id === l.variantId);
+        const item = v ? db.items.find(i => i.id === v.itemId) : null;
+        rows.push([l.date, l.type, item?.name || "", v?.spec || "", l.qty, l.lot, l.exp || "", l.note || ""]);
+      });
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `xuat-nhap-ctch-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
