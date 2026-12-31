@@ -38,12 +38,13 @@
     button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
     button.secondary { background: #e2e8f0; color: var(--text); }
     button.accent { background: var(--accent); }
+    button.danger { background: var(--danger); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
     .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
     .ok { background: #dcfce7; color: var(--ok); }
     .warn { background: #fef3c7; color: var(--warn); }
-    .danger { background: #fee2e2; color: var(--danger); }
+    .danger-badge { background: #fee2e2; color: var(--danger); }
     nav.bottom {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
       border-top: 1px solid var(--border); display: flex; justify-content: space-around;
@@ -152,8 +153,11 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px;">Khôi phục dữ liệu (JSON)</h3>
-        <input type="file" accept=".json" onchange="importJSON(event)" />
+        <h3 style="margin:0 0 10px;">Sao lưu / Khôi phục / Xóa sạch</h3>
+        <div class="row" style="align-items:center;">
+          <input type="file" accept=".json" onchange="importJSON(event)" />
+          <button type="button" class="danger" onclick="resetAll()">Xóa toàn bộ kho</button>
+        </div>
       </div>
     </section>
   </div>
@@ -165,34 +169,23 @@
   </nav>
 
   <script>
-    const KEY = "ortho_inv_v1";
-    const defaultData = {
-      items: [
-        { id: "i1", name: "Vít khóa 3.5mm", kind: "Vít", brand: "Aplus" },
-        { id: "i2", name: "Nẹp khóa đầu dưới xương chày", kind: "Nẹp", brand: "Aplus" }
-      ],
-      variants: [
-        { id: "v1", itemId: "i1", spec: "20mm", minStock: 5 },
-        { id: "v2", itemId: "i1", spec: "24mm", minStock: 5 },
-        { id: "v3", itemId: "i1", spec: "30mm", minStock: 5 },
-        { id: "v4", itemId: "i2", spec: "Trái - 6 lỗ", minStock: 2 }
-      ],
-      batches: [
-        { id: "b1", variantId: "v1", lot: "LOT26A", importDate: "2026-11-10", exp: "2028-11-10", qty: 12 },
-        { id: "b2", variantId: "v2", lot: "LOT26B", importDate: "2026-12-01", exp: "2027-04-01", qty: 3 },
-        { id: "b3", variantId: "v4", lot: "LOT26C", importDate: "2026-10-15", exp: "2029-10-15", qty: 2 }
-      ],
-      logs: [
-        { id: "l1", type: "IN", variantId: "v1", qty: 12, date: "2026-11-10", lot: "LOT26A", exp: "2028-11-10", note: "Nhập đợt đầu" }
-      ]
-    };
+    const KEY = "ortho_inv_v2";
+    const emptyData = () => ({ items: [], variants: [], batches: [], logs: [] });
 
-    let db = JSON.parse(localStorage.getItem(KEY) || "null") || structuredClone(defaultData);
+    let db = JSON.parse(localStorage.getItem(KEY) || "null") || emptyData();
+    localStorage.removeItem("ortho_inv_v1"); // dọn dữ liệu bản cũ nếu còn
     document.getElementById("txDate").valueAsDate = new Date();
 
     function save() {
       localStorage.setItem(KEY, JSON.stringify(db));
       render();
+    }
+
+    function resetAll() {
+      if (!confirm("Bạn chắc chắn muốn xóa TOÀN BỘ danh mục, tồn kho và lịch sử xuất/nhập?")) return;
+      db = emptyData();
+      save();
+      alert("Đã xóa sạch toàn bộ dữ liệu kho.");
     }
 
     function switchTab(tab) {
@@ -215,17 +208,22 @@
 
     function renderSelects() {
       const varItem = document.getElementById("varItem");
-      varItem.innerHTML = db.items.map(i => `<option value="${i.id}">${i.name} (${i.brand || "-"})</option>`).join("");
+      varItem.innerHTML = db.items.length
+        ? db.items.map(i => `<option value="${i.id}">${i.name} (${i.brand || "-"})</option>`).join("")
+        : `<option value="">-- Chưa có nhóm hàng --</option>`;
 
       const txSku = document.getElementById("txSku");
-      txSku.innerHTML = db.variants.map(v => {
-        const item = db.items.find(i => i.id === v.itemId);
-        return `<option value="${v.id}">${item ? item.name : ""} — ${v.spec}</option>`;
-      }).join("");
+      txSku.innerHTML = db.variants.length
+        ? db.variants.map(v => {
+            const item = db.items.find(i => i.id === v.itemId);
+            return `<option value="${v.id}">${item ? item.name : ""} — ${v.spec}</option>`;
+          }).join("")
+        : `<option value="">-- Chưa có size --</option>`;
     }
 
     function submitTx(e) {
       e.preventDefault();
+      if (!txSku.value) return alert("Hãy thêm nhóm hàng và size ở tab Danh mục trước.");
       const type = txType.value;
       const variantId = txSku.value;
       const qty = Number(txQty.value);
@@ -244,7 +242,6 @@
           db.batches.push({ id: "b" + Date.now(), variantId, lot, importDate: date, exp, qty });
         }
       } else {
-        // FEFO: ưu tiên lô cận date trước
         const lots = db.batches
           .filter(b => b.variantId === variantId && b.qty > 0)
           .sort((a, b) => (a.exp || "9999-12-31").localeCompare(b.exp || "9999-12-31"));
@@ -273,6 +270,7 @@
 
     function addVariant(e) {
       e.preventDefault();
+      if (!varItem.value) return alert("Hãy thêm nhóm nẹp / vít trước.");
       db.variants.push({ id: "v" + Date.now(), itemId: varItem.value, spec: varSpec.value.trim(), minStock: Number(varMin.value || 0) });
       varSpec.value = "";
       save(); renderSelects();
@@ -325,22 +323,24 @@
           </div>`;
         }).join("");
 
-      matrixContainer.innerHTML = html || '<p class="muted">Không có dữ liệu phù hợp.</p>';
+      matrixContainer.innerHTML = html || '<p class="muted">Kho đang trống. Vào tab <b>Danh mục</b> để thêm nhóm nẹp/vít và size.</p>';
 
-      txBody.innerHTML = db.logs.slice(0, 50).map(l => {
-        const v = db.variants.find(x => x.id === l.variantId);
-        const item = v ? db.items.find(i => i.id === v.itemId) : null;
-        const label = l.type === "IN" ? '<span class="badge ok">Nhập</span>'
-          : l.type === "OUT" ? '<span class="badge danger">Xuất</span>'
-          : '<span class="badge warn">Trả</span>';
-        return `<tr>
-          <td>${l.date}</td><td>${label}</td>
-          <td>${item ? item.name : ""} <b>${v ? v.spec : ""}</b></td>
-          <td>${l.qty}</td>
-          <td>${l.lot}<div class="muted">HSD: ${l.exp || "-"}</div></td>
-          <td>${l.note || ""}</td>
-        </tr>`;
-      }).join("");
+      txBody.innerHTML = db.logs.length
+        ? db.logs.slice(0, 50).map(l => {
+            const v = db.variants.find(x => x.id === l.variantId);
+            const item = v ? db.items.find(i => i.id === v.itemId) : null;
+            const label = l.type === "IN" ? '<span class="badge ok">Nhập</span>'
+              : l.type === "OUT" ? '<span class="badge danger-badge">Xuất</span>'
+              : '<span class="badge warn">Trả</span>';
+            return `<tr>
+              <td>${l.date}</td><td>${label}</td>
+              <td>${item ? item.name : ""} <b>${v ? v.spec : ""}</b></td>
+              <td>${l.qty}</td>
+              <td>${l.lot}<div class="muted">HSD: ${l.exp || "-"}</div></td>
+              <td>${l.note || ""}</td>
+            </tr>`;
+          }).join("")
+        : '<tr><td colspan="6" class="muted">Chưa có lịch sử xuất / nhập.</td></tr>';
     }
 
     function exportJSON() {
