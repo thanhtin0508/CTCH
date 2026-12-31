@@ -23,7 +23,7 @@
     }
     header h1 { margin: 0; font-size: 15px; font-weight: 700; }
     .container { max-width: 1120px; margin: 0 auto; padding: 12px; }
-    .grid-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     @media (max-width: 640px) { .grid-kpi { grid-template-columns: repeat(2, 1fr); } }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -286,11 +286,11 @@
             <div id="surgeryRuleHint" class="muted"></div>
           </div>
 
-          <!-- Danh sách dòng vật tư (tối đa 5 dòng cho 1 ca mổ) -->
+          <!-- Danh sách dòng vật tư (không giới hạn số dòng) -->
           <div id="txLinesContainer"></div>
 
           <div class="row" id="txAddLineRow" style="align-items:center;">
-            <button type="button" id="btnAddLine" class="secondary" onclick="addTxLine()">+ Thêm dòng vật tư (tối đa 5 dòng/ca)</button>
+            <button type="button" id="btnAddLine" class="secondary" onclick="addTxLine()">+ Thêm dòng vật tư</button>
             <span id="txLineCountHint" class="muted"></span>
           </div>
 
@@ -352,7 +352,6 @@
         <div class="card"><div class="muted">Số ca ngoài</div><div class="kpi-val" id="extCases">0</div></div>
         <div class="card"><div class="muted">Giá trị ca ngoài (đ)</div><div class="kpi-val" id="extRev" style="font-size:13px;">0</div></div>
         <div class="card"><div class="muted">Tiền công ca ngoài (đ)</div><div class="kpi-val" id="extFee" style="color:var(--ok);font-size:14px;">0</div></div>
-        <div class="card"><div class="muted">Vít rỗng 2.8 (con)</div><div class="kpi-val" id="extCannulated" style="color:var(--accent)">0</div></div>
       </div>
 
       <div class="card">
@@ -423,7 +422,6 @@
         <div class="card"><div class="muted">Số ca / đơn</div><div class="kpi-val" id="repCases">0</div></div>
         <div class="card"><div class="muted">Doanh thu lọc (đ)</div><div class="kpi-val" id="repRev" style="font-size:13px;">0</div></div>
         <div class="card"><div class="muted">Tổng tiền công (đ)</div><div class="kpi-val" id="repFee" style="color:var(--ok);font-size:14px;">0</div></div>
-        <div class="card"><div class="muted">Vít rỗng 2.8 (con)</div><div class="kpi-val" id="repCannulated" style="color:var(--accent)">0</div></div>
       </div>
 
       <div class="card">
@@ -439,11 +437,11 @@
       <div class="card">
         <h3 style="margin:0 0 8px;">Bảng kê tiền công theo ca mổ</h3>
         <div class="muted" style="margin-bottom:8px;">
-          Công ca gốc: <b>&lt; 23tr = 250.000đ</b> · <b>&ge; 23tr = 350.000đ</b> · Chủ nhật: <b>×2</b> · Ngày thường trước 07:00 hoặc sau 21:00: <b>×2</b> · Ngày đặc biệt (Tết/Lễ): <b>×3</b> (không cộng chồng) · Vít rỗng 2.8: <b>+100.000đ/con</b>
+          Công ca (có nẹp): <b>&lt; 23tr = 250.000đ</b> · <b>&ge; 23tr = 350.000đ</b> · Chủ nhật / Ngoài giờ ngày thường: <b>×2</b> · Ngày đặc biệt (Tết/Lễ): <b>×3</b> (không cộng chồng) · Xuất riêng vít thường: <b>0đ</b> · Vít rỗng: <b>+100.000đ/con</b> (xuất riêng không tính ngưỡng 23tr)
         </div>
         <div style="overflow:auto;">
           <table>
-            <thead><tr><th>Ngày / Giờ</th><th>Mã đơn / BS / Khoa</th><th class="num">Giá trị đơn</th><th class="num">Hệ số &amp; Công ca</th><th class="num">Vít rỗng 2.8</th><th class="num">Tổng công</th></tr></thead>
+            <thead><tr><th>Ngày / Giờ</th><th>Mã đơn / BS / Khoa</th><th class="num">Giá trị đơn</th><th class="num">Hệ số &amp; Công ca</th><th class="num">Công vít rỗng</th><th class="num">Tổng công</th></tr></thead>
             <tbody id="repBody"></tbody>
           </table>
         </div>
@@ -529,8 +527,7 @@
   </nav>
 
   <script>
-    const KEY = "ortho_inv_v10";
-    const MAX_TX_LINES = 5;
+    const KEY = "ortho_inv_v12";
     const LOC_NAMES = {
       MAIN:"Kho tổng",
       BV1:"Bệnh viện 1",
@@ -607,6 +604,8 @@
     }
 
     let db = safeParse(localStorage.getItem(KEY))
+      || safeParse(localStorage.getItem("ortho_inv_v11"))
+      || safeParse(localStorage.getItem("ortho_inv_v10"))
       || safeParse(localStorage.getItem("ortho_inv_v9"))
       || safeParse(localStorage.getItem("ortho_inv_v8"))
       || safeParse(localStorage.getItem("ortho_inv_v7"))
@@ -640,7 +639,8 @@
     ensureNewCatalogItems();
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) { console.warn(err); }
 
-    let editingLogId = null;
+    let editingLogIds = [];
+    let editingOrderId = "";
     let txLineCount = 1;
 
     const txDateEl = document.getElementById("txDate");
@@ -664,10 +664,18 @@
       render();
     }
     function fmtMoney(n) { return (Number(n) || 0).toLocaleString("vi-VN"); }
+    function nowEditedStamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
     function nearExp(exp) { return exp && ((new Date(exp) - new Date()) / 86400000) <= 180; }
     function getPar(vid) { return Math.max(0, Number(db.parLevels[vid]) || 0); }
     function getDebt(vid) { return Math.max(0, Number(db.companyDebt[vid]) || 0); }
     function isExtLog(l) { return l.type === "OUT" && (l.outSource === "EXTERNAL_UNLIMITED" || l.loc === "EXT_POOL"); }
+    function isCannulated28Group(g) {
+      return Boolean(g && (g.id === CANNULATED_28_GROUP_ID || (g.name || "").toLowerCase().includes("vít rỗng 2.8")));
+    }
 
     function parseDateUTC(dateStr) {
       if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
@@ -678,7 +686,7 @@
 
     function getWeekdayIndex(dateStr) {
       const dt = parseDateUTC(dateStr);
-      return dt ? dt.getUTCDay() : null; // 0 = Chủ nhật
+      return dt ? dt.getUTCDay() : null;
     }
 
     function getWeekdayLabel(dateStr) {
@@ -694,7 +702,6 @@
       return h * 60 + m;
     }
 
-    // Ngoài giờ ngày thường: bắt đầu trước 07:00 hoặc kết thúc sau 21:00
     function isOffHoursSurgery(startTime, endTime) {
       const sMin = parseMinutes(startTime);
       const eMin = parseMinutes(endTime);
@@ -706,10 +713,6 @@
       return false;
     }
 
-    // Quy tắc theo lịch & không cộng chồng:
-    // - Ngày đặc biệt: mặc định ×3 (có thể chọn ×3 hoặc ×1), KHÔNG nhân thêm ×2 ngoài giờ.
-    // - Chủ nhật (theo lịch): ×2, KHÔNG nhân thêm ×2 ngoài giờ.
-    // - Ngày thường (theo lịch): nếu ngoài giờ (<07:00 hoặc >21:00) thì ×2, ngược lại ×1.
     function computeScheduleMultiplier(dateStr, isSpecial, specialMultChoice, startTime, endTime) {
       if (isSpecial) {
         return Number(specialMultChoice) === 1 ? 1 : 3;
@@ -720,12 +723,49 @@
       return isOffHoursSurgery(startTime, endTime) ? 2 : 1;
     }
 
-    function computeCaseFee(subtotal, cannulatedQty, multiplier) {
-      const baseUnit = subtotal >= 23000000 ? FEE_OVER_23M : FEE_UNDER_23M;
+    // Quy tắc công ca:
+    // - Có nẹp: tính tiền ca theo ngưỡng 23tr (250k / 350k) × hệ số lịch; nếu có vít rỗng thì cộng thêm 100k/con.
+    // - Chỉ có vít rỗng (không có nẹp, không có vít thường): KHÔNG tính theo ngưỡng 23tr, chỉ tính 100.000đ × số lượng vít rỗng (nhân hệ số lịch nếu có).
+    // - Chỉ có vít thường (không có nẹp, không có vít rỗng): 0đ.
+    function computeOrderFeeDetails(lines, subtotal, multiplier) {
+      let cannulatedQty = 0;
+      let hasPlate = false;
+      let hasCannulated = false;
+      let hasRegularScrew = false;
+
+      lines.forEach(ln => {
+        const v = db.variants.find(x => x.id === ln.variantId);
+        const g = v ? db.groups.find(x => x.id === v.groupId) : null;
+        const q = Number(ln.qty) || 0;
+        if (isCannulated28Group(g)) {
+          hasCannulated = true;
+          cannulatedQty += q;
+        } else if (g?.kind === "Nẹp") {
+          hasPlate = true;
+        } else if (g?.kind === "Vít") {
+          hasRegularScrew = true;
+        }
+      });
+
+      const onlyRegularScrews = hasRegularScrew && !hasPlate && !hasCannulated;
+      const onlyCannulated = hasCannulated && !hasPlate && !hasRegularScrew;
       const mult = Math.max(1, Number(multiplier) || 1);
-      const baseFee = baseUnit * mult;
-      const bonusFee = (Number(cannulatedQty) || 0) * FEE_PER_CANNULATED_28;
-      return { baseUnit, mult, baseFee, bonusFee, totalFee: baseFee + bonusFee };
+
+      const baseUnit = hasPlate ? (subtotal >= 23000000 ? FEE_OVER_23M : FEE_UNDER_23M) : 0;
+      const baseFee = hasPlate ? (baseUnit * mult) : 0;
+      const cannulatedFee = cannulatedQty * FEE_PER_CANNULATED_28 * (onlyCannulated ? mult : 1);
+
+      return {
+        cannulatedQty,
+        onlyRegularScrews,
+        onlyCannulated,
+        hasPlate,
+        baseUnit,
+        mult,
+        baseFee,
+        bonusFee: cannulatedFee,
+        totalFee: baseFee + cannulatedFee
+      };
     }
 
     function refreshDoctorDeptDatalists() {
@@ -819,13 +859,11 @@
       txSurgeryMetaBox.classList.toggle("hidden", !isOut);
       txTargetLocWrap.classList.toggle("hidden", !isTransfer);
       txTargetLoc.required = isTransfer;
-      btnFillGap.classList.toggle("hidden", t !== "REPLENISH_PAR");
 
-      // Khi sửa 1 phiếu đơn lẻ hoặc nhập/chuyển kho, giữ 1 dòng cho gọn
       if (!isOut && txLineCount > 1) {
         renderTxLineInputs(1);
       }
-      if (!isOut || editingLogId) {
+      if (!isOut) {
         txAddLineRow.classList.add("hidden");
       } else {
         txAddLineRow.classList.remove("hidden");
@@ -853,7 +891,7 @@
     }
 
     function renderTxLineInputs(count) {
-      txLineCount = Math.max(1, Math.min(MAX_TX_LINES, Number(count) || 1));
+      txLineCount = Math.max(1, Number(count) || 1);
       const html = [];
       for (let idx = 0; idx < txLineCount; idx++) {
         html.push(`
@@ -913,7 +951,6 @@
     }
 
     function addTxLine() {
-      if (txLineCount >= MAX_TX_LINES) return;
       const snapshot = captureCurrentLines();
       renderTxLineInputs(txLineCount + 1);
       restoreLinesSnapshot(snapshot);
@@ -961,8 +998,8 @@
 
     function updateAddLineButton() {
       if (!btnAddLine || !txLineCountHint) return;
-      btnAddLine.disabled = txLineCount >= MAX_TX_LINES;
-      txLineCountHint.textContent = `Đang có ${txLineCount}/${MAX_TX_LINES} dòng vật tư cho phiếu này.`;
+      btnAddLine.disabled = false;
+      txLineCountHint.textContent = `Đang có ${txLineCount} dòng vật tư (không giới hạn số dòng).`;
     }
 
     function populateLineGroupSelect(idx, keepGid = null) {
@@ -1118,7 +1155,6 @@
       return taken;
     }
 
-    // Hoàn tác tác động của 1 phiếu lên tồn kho / cơ số / nợ công ty trước khi xóa hoặc sửa
     function revertSingleLogEffect(log) {
       if (!log) return { ok: true };
       const vid = log.variantId;
@@ -1231,7 +1267,8 @@
       const loc = txLoc.value;
       const targetLoc = txTargetLoc.value;
       const date = txDate.value;
-      const orderId = txOrderId.value.trim();
+      const rawOrderInput = txOrderId.value.trim();
+      const orderId = editingLogIds.length > 0 ? (rawOrderInput || editingOrderId) : rawOrderInput;
       const partner = txPartner.value.trim();
       const isExtOut = type === "OUT" && txOutMode.value === "EXTERNAL_UNLIMITED";
       const extHolder = isExtOut ? txExtHolder.value : "";
@@ -1247,15 +1284,18 @@
         ? computeScheduleMultiplier(date, isSpecialDay, specialMultChoice, startTime, endTime)
         : 1;
 
-      // Lưu bản sao dự phòng trước khi áp dụng để rollback nếu có dòng thiếu tồn
       const backupBatches = JSON.parse(JSON.stringify(db.batches));
       const backupDebt = JSON.parse(JSON.stringify(db.companyDebt));
 
-      let oldLogIndex = -1;
-      if (editingLogId) {
-        oldLogIndex = db.logs.findIndex(x => x.id === editingLogId);
-        if (oldLogIndex !== -1) {
-          const rev = revertSingleLogEffect(db.logs[oldLogIndex]);
+      let targetLogsToEdit = [];
+      let insertIndex = 0;
+      if (editingLogIds.length > 0) {
+        targetLogsToEdit = db.logs.filter(x => editingLogIds.includes(x.id));
+        const firstIdx = db.logs.findIndex(x => editingLogIds.includes(x.id));
+        insertIndex = firstIdx !== -1 ? firstIdx : 0;
+
+        for (const oldL of targetLogsToEdit) {
+          const rev = revertSingleLogEffect(oldL);
           if (!rev.ok) {
             db.batches = backupBatches;
             db.companyDebt = backupDebt;
@@ -1264,6 +1304,7 @@
         }
       }
 
+      const editedAtStamp = editingLogIds.length > 0 ? nowEditedStamp() : "";
       const createdEntries = [];
       for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
@@ -1286,8 +1327,9 @@
           ? [extHolder ? `Hỗ trợ: ${extHolder}` : "", extHosp ? `BV: ${LOC_NAMES[extHosp] || extHosp}` : "", partner].filter(Boolean).join(" · ")
           : partner;
 
+        const prevEntry = targetLogsToEdit[i] || targetLogsToEdit[0] || null;
         createdEntries.push({
-          id: (editingLogId && i === 0) ? editingLogId : ("l" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5)),
+          id: prevEntry ? prevEntry.id : ("l" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5)),
           type,
           loc: finalLoc,
           targetLoc: type === "TRANSFER" ? targetLoc : "",
@@ -1308,13 +1350,17 @@
           lot,
           exp,
           orderId,
-          partner: combinedPartner
+          partner: combinedPartner,
+          editedAt: editedAtStamp || (prevEntry?.editedAt || "")
         });
       }
 
-      if (editingLogId && oldLogIndex !== -1) {
-        db.logs.splice(oldLogIndex, 1, ...createdEntries);
-        editingLogId = null;
+      if (editingLogIds.length > 0) {
+        const remaining = db.logs.filter(x => !editingLogIds.includes(x.id));
+        remaining.splice(insertIndex, 0, ...createdEntries);
+        db.logs = remaining;
+        editingLogIds = [];
+        editingOrderId = "";
         txFormTitle.textContent = "Phiếu Kho tổng · Cơ số · Mượn · Dự phòng · Điều chuyển · Xuất mổ";
         btnSubmitTx.textContent = "Lưu phiếu";
         btnCancelEdit.classList.add("hidden");
@@ -1332,9 +1378,17 @@
       const log = db.logs.find(x => x.id === logId);
       if (!log) return;
       switchTab("tx");
-      editingLogId = log.id;
-      txFormTitle.textContent = `Đang sửa phiếu (${log.date} · ${log.orderId || "Không mã"})`;
-      btnSubmitTx.textContent = "Cập nhật phiếu";
+
+      let groupLogs = [log];
+      if (log.type === "OUT" && log.orderId) {
+        const sameOrder = db.logs.filter(x => x.type === "OUT" && x.date === log.date && x.orderId === log.orderId);
+        if (sameOrder.length > 0) groupLogs = sameOrder;
+      }
+
+      editingLogIds = groupLogs.map(x => x.id);
+      editingOrderId = log.orderId || "";
+      txFormTitle.textContent = `Đang sửa trực tiếp đơn (${log.date} · ${log.orderId || "Không mã"})`;
+      btnSubmitTx.textContent = "Cập nhật đơn";
       btnCancelEdit.classList.remove("hidden");
 
       txType.value = log.type || "IN_COMPANY";
@@ -1356,27 +1410,31 @@
       txOrderId.value = log.orderId || "";
       txPartner.value = log.partner || "";
 
-      renderTxLineInputs(1);
+      renderTxLineInputs(groupLogs.length);
       onTxTypeChange();
 
-      const v = db.variants.find(x => x.id === log.variantId);
-      const gid = v?.groupId || db.groups[0]?.id || "";
-      const gEl = document.getElementById("txGroup_0");
-      if (gEl && gid) {
-        gEl.value = gid;
-        onLineGroupChange(0, v?.side || "", v ? String(v.val) : "", v?.id || "");
-      }
-      const qEl = document.getElementById("txQty_0");
-      const lEl = document.getElementById("txLot_0");
-      const eEl = document.getElementById("txExp_0");
-      if (qEl) qEl.value = log.qty;
-      if (lEl) lEl.value = log.lot || "";
-      if (eEl) eEl.value = log.exp || "";
+      groupLogs.forEach((itemLog, idx) => {
+        const v = db.variants.find(x => x.id === itemLog.variantId);
+        const gid = v?.groupId || db.groups[0]?.id || "";
+        const gEl = document.getElementById(`txGroup_${idx}`);
+        if (gEl && gid) {
+          gEl.value = gid;
+          onLineGroupChange(idx, v?.side || "", v ? String(v.val) : "", v?.id || "");
+        }
+        const qEl = document.getElementById(`txQty_${idx}`);
+        const lEl = document.getElementById(`txLot_${idx}`);
+        const eEl = document.getElementById(`txExp_${idx}`);
+        if (qEl) qEl.value = itemLog.qty;
+        if (lEl) lEl.value = itemLog.lot || "";
+        if (eEl) eEl.value = itemLog.exp || "";
+      });
+
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function cancelEditLog() {
-      editingLogId = null;
+      editingLogIds = [];
+      editingOrderId = "";
       txFormTitle.textContent = "Phiếu Kho tổng · Cơ số · Mượn · Dự phòng · Điều chuyển · Xuất mổ";
       btnSubmitTx.textContent = "Lưu phiếu";
       btnCancelEdit.classList.add("hidden");
@@ -1400,7 +1458,7 @@
       }
 
       db.logs.splice(idx, 1);
-      if (editingLogId === logId) cancelEditLog();
+      if (editingLogIds.includes(logId)) cancelEditLog();
       save();
     }
 
@@ -1523,7 +1581,7 @@
       }).forEach(l => {
         const ext = isExtLog(l);
         const loc = ext ? "EXT_POOL" : (l.loc || "MAIN");
-        const orderKeyPart = l.orderId ? l.orderId : `NO-ORDER-${l.id}`;
+        const orderKeyPart = l.orderId ? l.orderId.trim() : `NO-ORDER-${l.id}`;
         const key = `${l.date}__${ext ? "EXT" : "OWN"}__${loc}__${orderKeyPart}`;
         if (!map.has(key)) {
           map.set(key, {
@@ -1534,6 +1592,7 @@
             holders: new Set(),
             doctors: new Set(),
             depts: new Set(),
+            editedAts: new Set(),
             startTime: l.startTime || "",
             endTime: l.endTime || "",
             scheduleTag: getScheduleBadgeText(l),
@@ -1545,6 +1604,9 @@
             ownSubtotal:0,
             subtotal:0,
             cannulatedQty:0,
+            onlyRegularScrews:false,
+            onlyCannulated:false,
+            hasPlate:false,
             baseFee:0,
             bonusFee:0,
             totalFee:0
@@ -1554,6 +1616,7 @@
         if (l.extHolder) ord.holders.add(l.extHolder);
         if (l.doctor) ord.doctors.add(l.doctor);
         if (l.dept) ord.depts.add(l.dept);
+        if (l.editedAt) ord.editedAts.add(l.editedAt);
         if (!ord.startTime && l.startTime) ord.startTime = l.startTime;
         if (!ord.endTime && l.endTime) ord.endTime = l.endTime;
         const lineMult = resolveLogMultiplier(l);
@@ -1573,14 +1636,18 @@
         if (ext) ord.extSubtotal += lineTotal;
         else ord.ownSubtotal += lineTotal;
         ord.subtotal += lineTotal;
-        if (g && (g.id === CANNULATED_28_GROUP_ID || g.name.toLowerCase().includes("vít rỗng 2.8"))) ord.cannulatedQty += l.qty;
       });
       const list = Array.from(map.values()).sort((a,b) => b.date.localeCompare(a.date));
       list.forEach(ord => {
         ord.holdersList = Array.from(ord.holders);
         ord.doctorsList = Array.from(ord.doctors);
         ord.deptsList = Array.from(ord.depts);
-        const feeCalc = computeCaseFee(ord.subtotal, ord.cannulatedQty, ord.multiplier);
+        ord.editedAtText = Array.from(ord.editedAts).slice(-1)[0] || "";
+        const feeCalc = computeOrderFeeDetails(ord.lines, ord.subtotal, ord.multiplier);
+        ord.cannulatedQty = feeCalc.cannulatedQty;
+        ord.onlyRegularScrews = feeCalc.onlyRegularScrews;
+        ord.onlyCannulated = feeCalc.onlyCannulated;
+        ord.hasPlate = feeCalc.hasPlate;
         ord.baseFee = feeCalc.baseFee;
         ord.bonusFee = feeCalc.bonusFee;
         ord.totalFee = feeCalc.totalFee;
@@ -1601,14 +1668,14 @@
 
       const extLogs = db.logs.filter(isExtLog);
       const activeCaseSignatures = new Set(
-        extLogs.map(l => `${l.date}__${l.orderId || l.id}`)
+        extLogs.map(l => `${l.date}__${(l.orderId || "").trim() || l.id}`)
       );
 
       const casesMap = new Map();
       const priceMap = Object.fromEntries(db.groups.map(g => [g.id, g.price || 0]));
 
       db.logs.filter(l => l.type === "OUT").forEach(l => {
-        const sig = `${l.date}__${l.orderId || l.id}`;
+        const sig = `${l.date}__${(l.orderId || "").trim() || l.id}`;
         if (!activeCaseSignatures.has(sig)) return;
         if (!casesMap.has(sig)) {
           casesMap.set(sig, {
@@ -1619,22 +1686,24 @@
             doctors: new Set(),
             depts: new Set(),
             notes: new Set(),
+            editedAts: new Set(),
             startTime: l.startTime || "",
             endTime: l.endTime || "",
             scheduleTag: getScheduleBadgeText(l),
             multiplier: resolveLogMultiplier(l),
             extLines: [],
             ownLines: [],
+            allLines: [],
             subtotal: 0,
             extSubtotal: 0,
-            ownSubtotal: 0,
-            cannulatedQty: 0
+            ownSubtotal: 0
           });
         }
         const c = casesMap.get(sig);
         if (l.extHolder) c.holders.add(l.extHolder);
         if (l.doctor) c.doctors.add(l.doctor);
         if (l.dept) c.depts.add(l.dept);
+        if (l.editedAt) c.editedAts.add(l.editedAt);
         if (!c.startTime && l.startTime) c.startTime = l.startTime;
         if (!c.endTime && l.endTime) c.endTime = l.endTime;
         const lineMult = resolveLogMultiplier(l);
@@ -1649,6 +1718,7 @@
         const unitPrice = l.unitPrice != null ? l.unitPrice : (g ? priceMap[g.id] : 0);
         const lineTotal = unitPrice * l.qty;
         const item = { ...l, code: v?.code || "", groupName: g?.name || "", specLabel: v?.label || "", qty: l.qty, lineTotal };
+        c.allLines.push(item);
         if (isExtLog(l)) {
           c.extLines.push(item);
           c.extSubtotal += lineTotal;
@@ -1657,9 +1727,6 @@
           c.ownSubtotal += lineTotal;
         }
         c.subtotal += lineTotal;
-        if (g && (g.id === CANNULATED_28_GROUP_ID || g.name.toLowerCase().includes("vít rỗng 2.8"))) {
-          c.cannulatedQty += l.qty;
-        }
       });
 
       const filteredCases = Array.from(casesMap.values())
@@ -1675,21 +1742,23 @@
         })
         .sort((a,b) => b.date.localeCompare(a.date))
         .map(c => {
-          const feeCalc = computeCaseFee(c.subtotal, c.cannulatedQty, c.multiplier);
+          const feeCalc = computeOrderFeeDetails(c.allLines, c.subtotal, c.multiplier);
           c.baseFee = feeCalc.baseFee;
           c.bonusFee = feeCalc.bonusFee;
           c.totalFee = feeCalc.totalFee;
+          c.onlyRegularScrews = feeCalc.onlyRegularScrews;
+          c.onlyCannulated = feeCalc.onlyCannulated;
+          c.hasPlate = feeCalc.hasPlate;
+          c.editedAtText = Array.from(c.editedAts).slice(-1)[0] || "";
           return c;
         });
 
       const totalRev = filteredCases.reduce((s,c) => s + c.subtotal, 0);
       const totalFee = filteredCases.reduce((s,c) => s + c.totalFee, 0);
-      const totalCann = filteredCases.reduce((s,c) => s + c.cannulatedQty, 0);
 
       extCases.textContent = filteredCases.length;
       extRev.textContent = fmtMoney(totalRev);
       extFee.textContent = fmtMoney(totalFee);
-      extCannulated.textContent = totalCann;
 
       extBody.innerHTML = filteredCases.length
         ? filteredCases.map(c => {
@@ -1702,13 +1771,19 @@
             const ownHtml = c.ownLines.length
               ? `<div style="margin-top:4px;">${c.ownLines.map(ln => `<div><span class="badge info">Cơ số của bạn</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("")}</div>`
               : "";
+            const editNote = c.editedAtText ? `<div class="muted" style="color:var(--accent)">Đã sửa: ${c.editedAtText}</div>` : "";
+            const feeSub = c.onlyRegularScrews
+              ? "Xuất riêng vít thường (0đ)"
+              : c.onlyCannulated
+                ? `Chỉ vít rỗng (${fmtMoney(c.bonusFee)})`
+                : `Ca ${fmtMoney(c.baseFee)} (×${c.multiplier})${c.bonusFee ? ` + Vít rỗng ${fmtMoney(c.bonusFee)}` : ""}`;
             return `<tr>
-              <td><b>${c.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div style="margin-top:3px;"><span class="badge warn">${c.scheduleTag}</span></div></td>
+              <td><b>${c.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div style="margin-top:3px;"><span class="badge warn">${c.scheduleTag}</span></div>${editNote}</td>
               <td><b>${c.orderId}</b>${docText ? `<div class="muted">BS: ${docText}</div>` : ""}${deptText ? `<div class="muted">Khoa: ${deptText}</div>` : ""}${c.ownLines.length ? '<div class="muted">Có dùng kèm cơ số của bạn</div>' : ""}</td>
               <td>${holderBadges || '<span class="muted">Chưa chọn tên</span>'}${notesText ? `<div class="muted" style="margin-top:3px;">${notesText}</div>` : ""}</td>
               <td>${extHtml}${ownHtml}</td>
               <td class="num"><b>${fmtMoney(c.subtotal)}</b>${c.ownLines.length ? `<div class="muted">Ngoài: ${fmtMoney(c.extSubtotal)} · Của bạn: ${fmtMoney(c.ownSubtotal)}</div>` : ""}</td>
-              <td class="num"><b style="color:var(--ok);">${fmtMoney(c.totalFee)}</b><div class="muted">Ca ${fmtMoney(c.baseFee)} (×${c.multiplier})${c.cannulatedQty ? ` + ${fmtMoney(c.bonusFee)}` : ""}</div></td>
+              <td class="num"><b style="color:var(--ok);">${fmtMoney(c.totalFee)}</b><div class="muted">${feeSub}</div></td>
             </tr>`;
           }).join("")
         : '<tr><td colspan="6" class="muted">Chưa có ca mổ nào dùng kho cơ số vô hạn theo bộ lọc.</td></tr>';
@@ -1728,6 +1803,7 @@
       const docText = ord.doctorsList?.length ? ` · BS: <b>${ord.doctorsList.join(", ")}</b>` : "";
       const deptText = ord.deptsList?.length ? ` · Khoa: <b>${ord.deptsList.join(", ")}</b>` : "";
       const timeText = (ord.startTime || ord.endTime) ? ` · Giờ mổ: <b>${ord.startTime || "?"}–${ord.endTime || "?"}</b>` : "";
+      const editText = ord.editedAtText ? ` · Cập nhật lúc: <b>${ord.editedAtText}</b>` : "";
       const rows = ord.lines.map((ln, i) => `
         <tr>
           <td>${i+1}</td>
@@ -1737,19 +1813,24 @@
           <td class="num">${fmtMoney(ln.unitPrice)}</td>
           <td class="num"><b>${fmtMoney(ln.lineTotal)}</b></td>
         </tr>`).join("");
+      const feeLine = ord.onlyRegularScrews
+        ? `<div class="muted">Xuất riêng vít thường: không tính công ca (0đ)</div>`
+        : ord.onlyCannulated
+          ? `<div class="muted">Xuất riêng vít rỗng (không tính ngưỡng 23tr): ${fmtMoney(ord.bonusFee)} đ</div>`
+          : `<div class="muted">Công ca (×${ord.multiplier}): ${fmtMoney(ord.baseFee)} đ${ord.bonusFee ? ` + Vít rỗng: ${fmtMoney(ord.bonusFee)} đ` : ""}</div>`;
       invoicePreview.innerHTML = `
         <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:10px;">
           <div>
             <h2 style="margin:0;font-size:16px;">HÓA ĐƠN BÁN HÀNG</h2>
             <div class="muted">Đơn / Ca: <b>${ord.orderId}</b> · ${LOC_NAMES[ord.loc] || ord.loc}${docText}${deptText}</div>
-            <div class="muted">${ord.scheduleTag}${timeText}</div>
+            <div class="muted">${ord.scheduleTag}${timeText}${editText}</div>
           </div>
           <div style="text-align:right;"><div class="muted">Ngày: <b>${ord.date}</b></div><div class="muted">A Plus</div></div>
         </div>
         <table><thead><tr><th>#</th><th>Sản phẩm</th><th>Lot/HSD</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
         <div style="margin-top:12px;text-align:right;font-size:14px;">
           <div>Tổng tiền hàng: <b>${fmtMoney(ord.subtotal)} đ</b></div>
-          <div class="muted">Công ca (×${ord.multiplier}): ${fmtMoney(ord.baseFee)} đ${ord.cannulatedQty ? ` + Vít rỗng 2.8 (${ord.cannulatedQty}×100k): ${fmtMoney(ord.bonusFee)} đ` : ""}</div>
+          ${feeLine}
           <div style="color:var(--ok);">Tổng tiền công: <b>${fmtMoney(ord.totalFee)} đ</b></div>
         </div>`;
     }
@@ -1757,7 +1838,7 @@
     function exportInvoiceCSV() {
       const ord = buildOrders(true).find(o => o.key === invSelect.value);
       if (!ord) return alert("Chưa có hóa đơn.");
-      const rows = [["HOA DON", ord.orderId, ord.date, LOC_NAMES[ord.loc] || ord.loc, ord.doctorsList?.join(", ") || "", ord.deptsList?.join(", ") || ""], ["STT","Ma","Ten","Quy cach","Lot","SL","Don gia","Thanh tien"]];
+      const rows = [["HOA DON", ord.orderId, ord.date, LOC_NAMES[ord.loc] || ord.loc, ord.doctorsList?.join(", ") || "", ord.deptsList?.join(", ") || "", ord.editedAtText || ""], ["STT","Ma","Ten","Quy cach","Lot","SL","Don gia","Thanh tien"]];
       ord.lines.forEach((ln, i) => rows.push([i+1, ln.code, ln.groupName, ln.specLabel, ln.lot || "-", ln.qty, ln.unitPrice, ln.lineTotal]));
       rows.push(["","","","","","","Tong hang", ord.subtotal], ["","","","","","","Tong cong", ord.totalFee]);
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
@@ -1796,10 +1877,9 @@
       });
 
       const prodMap = new Map();
-      let rev = 0, fee = 0, totalCannulated = 0;
+      let rev = 0, fee = 0;
       orders.forEach(o => {
         fee += o.totalFee;
-        totalCannulated += o.cannulatedQty;
         o.lines.forEach(ln => {
           if (kind && ln.kind !== kind) return;
           if (gid && ln.groupId !== gid) return;
@@ -1813,7 +1893,6 @@
       repCases.textContent = orders.length;
       repRev.textContent = fmtMoney(rev);
       repFee.textContent = fmtMoney(fee);
-      repCannulated.textContent = totalCannulated;
 
       const prods = Array.from(prodMap.values()).sort((a,b) => b.total - a.total);
       repProductBody.innerHTML = prods.length
@@ -1825,12 +1904,18 @@
             const docText = o.doctorsList?.length ? ` · BS: ${o.doctorsList.join(", ")}` : "";
             const deptText = o.deptsList?.length ? ` · Khoa: ${o.deptsList.join(", ")}` : "";
             const timeText = (o.startTime || o.endTime) ? `${o.startTime || "?"}–${o.endTime || "?"}` : "";
+            const editNote = o.editedAtText ? `<div class="muted" style="color:var(--accent)">Sửa: ${o.editedAtText}</div>` : "";
+            const baseText = o.onlyRegularScrews
+              ? `0 <span class="muted">(vít thường)</span>`
+              : o.onlyCannulated
+                ? `0 <span class="muted">(không tính 23tr)</span>`
+                : `${fmtMoney(o.baseFee)} <span class="muted">(×${o.multiplier})</span>`;
             return `<tr>
-              <td><b>${o.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div class="muted">${o.scheduleTag}</div></td>
+              <td><b>${o.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div class="muted">${o.scheduleTag}</div>${editNote}</td>
               <td><b>${o.orderId}</b><div class="muted">${LOC_NAMES[o.loc] || o.loc}${docText}${deptText}</div></td>
               <td class="num">${fmtMoney(o.subtotal)}</td>
-              <td class="num">${fmtMoney(o.baseFee)} <span class="muted">(×${o.multiplier})</span></td>
-              <td class="num">${o.cannulatedQty ? `${o.cannulatedQty} (+${fmtMoney(o.bonusFee)})` : "0"}</td>
+              <td class="num">${baseText}</td>
+              <td class="num">${o.bonusFee ? fmtMoney(o.bonusFee) : "0"}</td>
               <td class="num"><b style="color:var(--ok);">${fmtMoney(o.totalFee)}</b></td>
             </tr>`;
           }).join("")
@@ -1931,8 +2016,9 @@
           (l.startTime || l.endTime) ? `${l.startTime || "?"}–${l.endTime || "?"}` : "",
           l.type === "OUT" ? `×${resolveLogMultiplier(l)}` : ""
         ].filter(Boolean).join(" · ");
+        const editLine = l.editedAt ? `<div class="muted" style="color:var(--accent)">Sửa lúc: ${l.editedAt}</div>` : "";
         return `<tr>
-          <td>${l.date}</td><td>${typeBadge(l)}</td><td>${locText}</td>
+          <td>${l.date}${editLine}</td><td>${typeBadge(l)}</td><td>${locText}</td>
           <td><b>${v ? v.code : ""}</b><div class="muted">${g ? g.name : ""} · ${v ? v.label : ""}</div></td>
           <td>${l.qty}</td>
           <td>${metaParts || "-"}<div class="muted">${l.lot ? "Lot: " + l.lot : ""}${l.partner ? (l.lot ? " · " : "") + l.partner : ""}</div></td>
@@ -1975,12 +2061,12 @@
     }
 
     function exportCSV() {
-      const rows = [["Date","Type","OutSource","Holder","Doctor","Dept","StartTime","EndTime","SpecialDay","Multiplier","Loc","TargetLoc","OrderId","Code","Group","Spec","Qty","Lot","Exp","Partner"]];
+      const rows = [["Date","EditedAt","Type","OutSource","Holder","Doctor","Dept","StartTime","EndTime","SpecialDay","Multiplier","Loc","TargetLoc","OrderId","Code","Group","Spec","Qty","Lot","Exp","Partner"]];
       db.logs.forEach(l => {
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
         rows.push([
-          l.date, l.type, l.outSource||"", l.extHolder||"", l.doctor||"", l.dept||"",
+          l.date, l.editedAt||"", l.type, l.outSource||"", l.extHolder||"", l.doctor||"", l.dept||"",
           l.startTime||"", l.endTime||"", l.isSpecialDay ? "1" : "0", resolveLogMultiplier(l),
           LOC_NAMES[l.loc]||"", LOC_NAMES[l.targetLoc]||"", l.orderId||"",
           v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot || "-", l.exp||"", l.partner||""
