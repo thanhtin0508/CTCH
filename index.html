@@ -48,9 +48,23 @@
       border: 1px dashed #cbd5e1; background: #f8fafc; border-radius: 10px;
       padding: 10px; margin-bottom: 8px;
     }
+    .preview-box {
+      border: 1px solid #bae6fd; background: #f0f9ff; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .preview-totals {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline; font-size: 13px;
+    }
     .line-card {
       border: 1px solid var(--border); background: #f8fafc; border-radius: 10px;
       padding: 10px; margin-bottom: 8px;
+    }
+    .line-card.child-screw {
+      margin-left: 20px;
+      margin-top: -2px;
+      border-left: 3px solid var(--accent);
+      background: #f0f9ff;
     }
     .line-head {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -241,7 +255,6 @@
             </div>
           </div>
 
-          <!-- Thông tin riêng cho phiếu Xuất mổ: Bác sĩ, Khoa, Thời gian mổ, Ngày đặc biệt (×3) & Ngoài giờ (×2) -->
           <div class="surgery-box hidden" id="txSurgeryMetaBox">
             <div class="field-label" style="color:var(--primary);margin-bottom:6px;">Thông tin ca mổ &amp; hệ số công ca (không cộng chồng nhân 2 ngoài giờ khi đã là Chủ nhật / Ngày đặc biệt ×3)</div>
             <div class="row">
@@ -286,12 +299,19 @@
             <div id="surgeryRuleHint" class="muted"></div>
           </div>
 
-          <!-- Danh sách dòng vật tư (không giới hạn số dòng) -->
           <div id="txLinesContainer"></div>
 
           <div class="row" id="txAddLineRow" style="align-items:center;">
-            <button type="button" id="btnAddLine" class="secondary" onclick="addTxLine()">+ Thêm dòng vật tư</button>
+            <button type="button" id="btnAddLine" class="secondary" onclick="addTxLine()">+ Thêm dòng nẹp / vật tư</button>
             <span id="txLineCountHint" class="muted"></span>
+          </div>
+
+          <div class="preview-box hidden" id="txPreviewBox">
+            <div class="preview-totals">
+              <span>Tạm tính tiền hàng: <b id="txPreviewGoods" style="color:var(--primary)">0 đ</b></span>
+              <span>Tạm tính tiền công: <b id="txPreviewFee" style="color:var(--ok)">0 đ</b></span>
+            </div>
+            <div class="muted" id="txPreviewDetail"></div>
           </div>
 
           <div class="row">
@@ -315,7 +335,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: CA NGOÀI (CƠ SỐ VÔ HẠN CỦA CÁC BẠN) -->
+    <!-- TAB 3: CA NGOÀI -->
     <section id="tab-extcases" class="hidden">
       <div class="card no-print">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
@@ -437,11 +457,11 @@
       <div class="card">
         <h3 style="margin:0 0 8px;">Bảng kê tiền công theo ca mổ</h3>
         <div class="muted" style="margin-bottom:8px;">
-          Công ca (có nẹp): <b>&lt; 23tr = 250.000đ</b> · <b>&ge; 23tr = 350.000đ</b> · Chủ nhật / Ngoài giờ ngày thường: <b>×2</b> · Ngày đặc biệt (Tết/Lễ): <b>×3</b> (không cộng chồng) · Xuất riêng vít thường: <b>0đ</b> · Vít rỗng: <b>+100.000đ/con</b> (xuất riêng không tính ngưỡng 23tr)
+          Nẹp chi trên: <b>250.000đ / nẹp</b> · Nẹp chi dưới: <b>350.000đ / bộ nẹp vít</b> · Vít rỗng 2.8: <b>100.000đ / con</b> · Chủ nhật / Ngoài giờ: <b>×2</b> · Ngày đặc biệt: <b>×3</b> (không cộng chồng) · Chỉ xuất vít thường: <b>0đ</b>
         </div>
         <div style="overflow:auto;">
           <table>
-            <thead><tr><th>Ngày / Giờ</th><th>Mã đơn / BS / Khoa</th><th class="num">Giá trị đơn</th><th class="num">Hệ số &amp; Công ca</th><th class="num">Công vít rỗng</th><th class="num">Tổng công</th></tr></thead>
+            <thead><tr><th>Ngày / Giờ</th><th>Mã đơn / BS / Khoa</th><th class="num">Giá trị đơn</th><th class="num">Hệ số &amp; Công nẹp</th><th class="num">Công vít rỗng</th><th class="num">Tổng công</th></tr></thead>
             <tbody id="repBody"></tbody>
           </table>
         </div>
@@ -539,7 +559,10 @@
     };
     const WEEKDAY_VN = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
     const CANNULATED_28_GROUP_ID = "g26";
-    const FEE_UNDER_23M = 250000, FEE_OVER_23M = 350000, FEE_PER_CANNULATED_28 = 100000;
+    const LOWER_LIMB_PLATE_IDS = new Set(["g1", "g2", "g3", "g4", "g5", "g6", "g9"]);
+    const FEE_LOWER_PLATE = 350000;
+    const FEE_UPPER_PLATE = 250000;
+    const FEE_PER_CANNULATED_28 = 100000;
 
     const CATALOG_SPECS = [
       { id:"g1", kind:"Nẹp", name:"Nẹp khóa mâm chày chữ T", prefix:"0701-", mid:"010", sideMode:"BOTH", min:4, max:14, step:1, unit:"lỗ", price:19900000, minStock:1 },
@@ -606,13 +629,6 @@
     let db = safeParse(localStorage.getItem(KEY))
       || safeParse(localStorage.getItem("ortho_inv_v11"))
       || safeParse(localStorage.getItem("ortho_inv_v10"))
-      || safeParse(localStorage.getItem("ortho_inv_v9"))
-      || safeParse(localStorage.getItem("ortho_inv_v8"))
-      || safeParse(localStorage.getItem("ortho_inv_v7"))
-      || safeParse(localStorage.getItem("ortho_inv_v6"))
-      || safeParse(localStorage.getItem("ortho_inv_v5"))
-      || safeParse(localStorage.getItem("ortho_inv_v4"))
-      || safeParse(localStorage.getItem("ortho_inv_v3"))
       || createInitialDB();
 
     if (!Array.isArray(db.groups)) db.groups = [];
@@ -642,6 +658,7 @@
     let editingLogIds = [];
     let editingOrderId = "";
     let txLineCount = 1;
+    let txLineMeta = [{ isChild: false, parentIdx: -1 }];
 
     const txDateEl = document.getElementById("txDate");
     if (txDateEl) txDateEl.valueAsDate = new Date();
@@ -675,6 +692,9 @@
     function isExtLog(l) { return l.type === "OUT" && (l.outSource === "EXTERNAL_UNLIMITED" || l.loc === "EXT_POOL"); }
     function isCannulated28Group(g) {
       return Boolean(g && (g.id === CANNULATED_28_GROUP_ID || (g.name || "").toLowerCase().includes("vít rỗng 2.8")));
+    }
+    function isLowerLimbPlateGroup(g) {
+      return Boolean(g && g.kind === "Nẹp" && LOWER_LIMB_PLATE_IDS.has(g.id));
     }
 
     function parseDateUTC(dateStr) {
@@ -714,22 +734,15 @@
     }
 
     function computeScheduleMultiplier(dateStr, isSpecial, specialMultChoice, startTime, endTime) {
-      if (isSpecial) {
-        return Number(specialMultChoice) === 1 ? 1 : 3;
-      }
-      if (getWeekdayIndex(dateStr) === 0) {
-        return 2;
-      }
+      if (isSpecial) return Number(specialMultChoice) === 1 ? 1 : 3;
+      if (getWeekdayIndex(dateStr) === 0) return 2;
       return isOffHoursSurgery(startTime, endTime) ? 2 : 1;
     }
 
-    // Quy tắc công ca:
-    // - Có nẹp: tính tiền ca theo ngưỡng 23tr (250k / 350k) × hệ số lịch; nếu có vít rỗng thì cộng thêm 100k/con.
-    // - Chỉ có vít rỗng (không có nẹp, không có vít thường): KHÔNG tính theo ngưỡng 23tr, chỉ tính 100.000đ × số lượng vít rỗng (nhân hệ số lịch nếu có).
-    // - Chỉ có vít thường (không có nẹp, không có vít rỗng): 0đ.
     function computeOrderFeeDetails(lines, subtotal, multiplier) {
       let cannulatedQty = 0;
-      let hasPlate = false;
+      let lowerPlateQty = 0;
+      let upperPlateQty = 0;
       let hasCannulated = false;
       let hasRegularScrew = false;
 
@@ -741,26 +754,29 @@
           hasCannulated = true;
           cannulatedQty += q;
         } else if (g?.kind === "Nẹp") {
-          hasPlate = true;
+          if (isLowerLimbPlateGroup(g)) lowerPlateQty += q;
+          else upperPlateQty += q;
         } else if (g?.kind === "Vít") {
           hasRegularScrew = true;
         }
       });
 
+      const hasPlate = (lowerPlateQty + upperPlateQty) > 0;
       const onlyRegularScrews = hasRegularScrew && !hasPlate && !hasCannulated;
       const onlyCannulated = hasCannulated && !hasPlate && !hasRegularScrew;
       const mult = Math.max(1, Number(multiplier) || 1);
 
-      const baseUnit = hasPlate ? (subtotal >= 23000000 ? FEE_OVER_23M : FEE_UNDER_23M) : 0;
-      const baseFee = hasPlate ? (baseUnit * mult) : 0;
-      const cannulatedFee = cannulatedQty * FEE_PER_CANNULATED_28 * (onlyCannulated ? mult : 1);
+      const rawPlateFee = (lowerPlateQty * FEE_LOWER_PLATE) + (upperPlateQty * FEE_UPPER_PLATE);
+      const baseFee = hasPlate ? (rawPlateFee * mult) : 0;
+      const cannulatedFee = cannulatedQty * FEE_PER_CANNULATED_28 * mult;
 
       return {
         cannulatedQty,
+        lowerPlateQty,
+        upperPlateQty,
         onlyRegularScrews,
         onlyCannulated,
         hasPlate,
-        baseUnit,
         mult,
         baseFee,
         bonusFee: cannulatedFee,
@@ -816,7 +832,7 @@
     }
 
     function updateSurgeryRuleHint() {
-      if (txType.value !== "OUT") { surgeryRuleHint.textContent = ""; return; }
+      if (txType.value !== "OUT") { surgeryRuleHint.textContent = ""; updateTxPreview(); return; }
       const dStr = txDate.value;
       const isSpecial = txSpecialDay.checked;
       const specialChoice = Number(txSpecialMult.value) === 1 ? 1 : 3;
@@ -826,17 +842,55 @@
       const offHours = isOffHoursSurgery(st, et);
       const mult = computeScheduleMultiplier(dStr, isSpecial, specialChoice, st, et);
 
-      let msg = "";
-      if (isSpecial) {
-        msg = `Ngày đặc biệt · Hệ số <b>×${mult}</b> (không nhân thêm ×2 ngoài giờ dù khung giờ ${st || "?"}–${et || "?"}).`;
-      } else if (isSun) {
-        msg = `Chủ nhật theo lịch · Hệ số <b>×${mult}</b> (không nhân thêm ×2 ngoài giờ).`;
-      } else if (offHours) {
-        msg = `Ngày thường ngoài giờ (${st || "?"}–${et || "?"}: trước 07:00 hoặc sau 21:00) · Hệ số <b>×${mult}</b>.`;
-      } else {
-        msg = `Ngày thường trong giờ (${st || "?"}–${et || "?"}) · Hệ số <b>×${mult}</b>.`;
-      }
+      let msg = isSpecial
+        ? `Ngày đặc biệt · Hệ số <b>×${mult}</b>.`
+        : isSun
+          ? `Chủ nhật theo lịch · Hệ số <b>×${mult}</b>.`
+          : offHours
+            ? `Ngày thường ngoài giờ (${st || "?"}–${et || "?"}) · Hệ số <b>×${mult}</b>.`
+            : `Ngày thường trong giờ (${st || "?"}–${et || "?"}) · Hệ số <b>×${mult}</b>.`;
       surgeryRuleHint.innerHTML = `<span style="color:var(--accent)"><b>Áp dụng:</b> ${msg}</span>`;
+      updateTxPreview();
+    }
+
+    function updateTxPreview() {
+      if (!txPreviewBox) return;
+      const isOut = txType.value === "OUT";
+      txPreviewBox.classList.toggle("hidden", !isOut);
+      if (!isOut) return;
+
+      const lines = captureCurrentLines().slice(0, txLineCount);
+      let goodsTotal = 0;
+      const feeLines = [];
+
+      lines.forEach(ln => {
+        const qty = Math.max(0, Number(ln.qty) || 0);
+        const v = db.variants.find(x => x.id === ln.vid);
+        const g = v ? db.groups.find(x => x.id === v.groupId) : null;
+        const unitPrice = g ? (Number(g.price) || 0) : 0;
+        goodsTotal += unitPrice * qty;
+        if (ln.vid && qty > 0) feeLines.push({ variantId: ln.vid, qty });
+      });
+
+      const mult = computeScheduleMultiplier(
+        txDate.value,
+        txSpecialDay.checked,
+        Number(txSpecialMult.value) === 1 ? 1 : 3,
+        txStartTime.value,
+        txEndTime.value
+      );
+      const feeCalc = computeOrderFeeDetails(feeLines, goodsTotal, mult);
+
+      txPreviewGoods.textContent = `${fmtMoney(goodsTotal)} đ`;
+      txPreviewFee.textContent = `${fmtMoney(feeCalc.totalFee)} đ`;
+
+      const parts = [];
+      if (feeCalc.upperPlateQty > 0) parts.push(`${feeCalc.upperPlateQty} nẹp trên ×250k`);
+      if (feeCalc.lowerPlateQty > 0) parts.push(`${feeCalc.lowerPlateQty} nẹp dưới ×350k`);
+      if (feeCalc.cannulatedQty > 0) parts.push(`${feeCalc.cannulatedQty} vít rỗng ×100k`);
+      txPreviewDetail.textContent = parts.length
+        ? `${parts.join(" + ")}${mult > 1 ? ` · Hệ số ×${mult}` : ""}`
+        : (feeCalc.onlyRegularScrews ? "Chỉ có vít thường (0đ)" : "Chưa chọn nẹp / vít rỗng");
     }
 
     function populateFilterValSelect() {
@@ -860,49 +914,52 @@
       txTargetLocWrap.classList.toggle("hidden", !isTransfer);
       txTargetLoc.required = isTransfer;
 
-      if (!isOut && txLineCount > 1) {
-        renderTxLineInputs(1);
-      }
-      if (!isOut) {
-        txAddLineRow.classList.add("hidden");
-      } else {
-        txAddLineRow.classList.remove("hidden");
-        updateAddLineButton();
-      }
+      if (!isOut && txLineCount > 1) renderTxLineInputs(1);
+      if (!isOut) txAddLineRow.classList.add("hidden");
+      else { txAddLineRow.classList.remove("hidden"); updateAddLineButton(); }
 
       if (["IN_COMPANY","REPLENISH_PAR","DEBT_ADD","DEBT_PAY","BORROW","IN_BACKUP","TRANSFER","RETURN_BORROW","RETURN_BACKUP"].includes(t)) {
         txLoc.value = "MAIN";
       }
-      if (!isOut) {
-        txOutMode.value = "OWN";
-      } else {
-        onTxDateChange();
-      }
+      if (!isOut) txOutMode.value = "OWN";
+      else onTxDateChange();
       onOutModeChange();
+      updateTxPreview();
     }
 
     function onOutModeChange() {
       const isExtOut = txType.value === "OUT" && txOutMode.value === "EXTERNAL_UNLIMITED";
       txExtHelperRow.classList.toggle("hidden", !isExtOut);
       txLocWrap.classList.toggle("hidden", isExtOut);
-      for (let i = 0; i < txLineCount; i++) {
-        updateLineHint(i);
-      }
+      for (let i = 0; i < txLineCount; i++) updateLineHint(i);
     }
 
-    function renderTxLineInputs(count) {
+    function renderTxLineInputs(count, metaOverride = null) {
       txLineCount = Math.max(1, Number(count) || 1);
+      if (metaOverride && metaOverride.length === txLineCount) {
+        txLineMeta = metaOverride;
+      } else {
+        while (txLineMeta.length < txLineCount) txLineMeta.push({ isChild: false, parentIdx: -1 });
+        txLineMeta = txLineMeta.slice(0, txLineCount);
+      }
+
+      const isOut = txType.value === "OUT";
       const html = [];
       for (let idx = 0; idx < txLineCount; idx++) {
+        const meta = txLineMeta[idx] || { isChild: false, parentIdx: -1 };
+        const isChild = Boolean(meta.isChild);
         html.push(`
-          <div class="line-card" id="txLineCard_${idx}">
+          <div class="line-card ${isChild ? "child-screw" : ""}" id="txLineCard_${idx}">
             <div class="line-head">
-              <span>Dòng vật tư #${idx + 1}${txLineCount > 1 ? ` / ${txLineCount}` : ""}</span>
-              ${idx > 0 ? `<button type="button" class="danger small" onclick="removeTxLine(${idx})">Bỏ dòng</button>` : ""}
+              <span>${isChild ? `↳ Vít đi kèm nẹp #${meta.parentIdx + 1}` : `Dòng vật tư #${idx + 1}${txLineCount > 1 ? ` / ${txLineCount}` : ""}`}</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${isOut && !isChild ? `<button type="button" id="btnAddScrew_${idx}" class="accent small hidden" onclick="addScrewForPlate(${idx})">+ Thêm vít cho nẹp này</button>` : ""}
+                ${idx > 0 ? `<button type="button" class="danger small" onclick="removeTxLine(${idx})">Bỏ dòng</button>` : ""}
+              </div>
             </div>
             <div class="row">
               <div class="field" style="flex:2;min-width:210px;">
-                <label class="field-label">Tên sản phẩm</label>
+                <label class="field-label">${isChild ? "Loại vít" : "Tên sản phẩm"}</label>
                 <select id="txGroup_${idx}" onchange="onLineGroupChange(${idx})" required></select>
               </div>
               <div class="field" id="txSideWrap_${idx}">
@@ -925,7 +982,7 @@
               </div>
               <div class="field" style="max-width:120px;">
                 <label class="field-label">Số lượng</label>
-                <input type="number" id="txQty_${idx}" min="1" placeholder="SL" required />
+                <input type="number" id="txQty_${idx}" min="1" placeholder="SL" oninput="updateTxPreview()" required />
               </div>
               <div class="field">
                 <label class="field-label">Số lô (Lot)</label>
@@ -944,28 +1001,64 @@
         `);
       }
       txLinesContainer.innerHTML = html.join("");
-      for (let idx = 0; idx < txLineCount; idx++) {
-        populateLineGroupSelect(idx);
-      }
+      for (let idx = 0; idx < txLineCount; idx++) populateLineGroupSelect(idx);
       updateAddLineButton();
+      updateTxPreview();
     }
 
     function addTxLine() {
       const snapshot = captureCurrentLines();
-      renderTxLineInputs(txLineCount + 1);
+      const nextMeta = snapshot.map(s => ({ isChild: s.isChild, parentIdx: s.parentIdx }));
+      nextMeta.push({ isChild: false, parentIdx: -1 });
+      renderTxLineInputs(txLineCount + 1, nextMeta);
+      restoreLinesSnapshot(snapshot);
+    }
+
+    function addScrewForPlate(plateIdx) {
+      const snapshot = captureCurrentLines();
+      let insertAt = plateIdx + 1;
+      while (insertAt < snapshot.length && snapshot[insertAt].isChild && snapshot[insertAt].parentIdx === plateIdx) {
+        insertAt++;
+      }
+      const firstScrewGroup = db.groups.find(g => g.kind === "Vít");
+      const newRow = {
+        gid: firstScrewGroup ? firstScrewGroup.id : "",
+        side: "", val: "", vid: "", qty: "", lot: "", exp: "",
+        isChild: true, parentIdx: plateIdx
+      };
+      snapshot.splice(insertAt, 0, newRow);
+      const nextMeta = snapshot.map(s => {
+        let p = s.parentIdx;
+        if (s.isChild && p >= insertAt) p += 1;
+        return { isChild: s.isChild, parentIdx: p };
+      });
+      renderTxLineInputs(snapshot.length, nextMeta);
       restoreLinesSnapshot(snapshot);
     }
 
     function removeTxLine(removeIdx) {
       if (txLineCount <= 1) return;
-      const snapshot = captureCurrentLines().filter((_, i) => i !== removeIdx);
-      renderTxLineInputs(txLineCount - 1);
-      restoreLinesSnapshot(snapshot);
+      const snapshot = captureCurrentLines();
+      const filtered = [];
+      snapshot.forEach((item, i) => {
+        if (i === removeIdx) return;
+        let newParent = item.parentIdx;
+        if (item.isChild && item.parentIdx === removeIdx) {
+          filtered.push({ ...item, isChild: false, parentIdx: -1 });
+          return;
+        }
+        if (item.isChild && item.parentIdx > removeIdx) newParent -= 1;
+        filtered.push({ ...item, parentIdx: newParent });
+      });
+      const nextMeta = filtered.map(s => ({ isChild: s.isChild, parentIdx: s.parentIdx }));
+      renderTxLineInputs(filtered.length, nextMeta);
+      restoreLinesSnapshot(filtered);
     }
 
     function captureCurrentLines() {
       const list = [];
       for (let i = 0; i < txLineCount; i++) {
+        const meta = txLineMeta[i] || { isChild: false, parentIdx: -1 };
         list.push({
           gid: document.getElementById(`txGroup_${i}`)?.value || "",
           side: document.getElementById(`txSide_${i}`)?.value || "",
@@ -973,7 +1066,9 @@
           vid: document.getElementById(`txVariant_${i}`)?.value || "",
           qty: document.getElementById(`txQty_${i}`)?.value || "",
           lot: document.getElementById(`txLot_${i}`)?.value || "",
-          exp: document.getElementById(`txExp_${i}`)?.value || ""
+          exp: document.getElementById(`txExp_${i}`)?.value || "",
+          isChild: Boolean(meta.isChild),
+          parentIdx: meta.parentIdx
         });
       }
       return list;
@@ -994,6 +1089,7 @@
         if (lEl) lEl.value = item.lot;
         if (eEl) eEl.value = item.exp;
       });
+      updateTxPreview();
     }
 
     function updateAddLineButton() {
@@ -1005,9 +1101,11 @@
     function populateLineGroupSelect(idx, keepGid = null) {
       const gEl = document.getElementById(`txGroup_${idx}`);
       if (!gEl) return;
+      const meta = txLineMeta[idx] || { isChild: false };
       const cur = keepGid || gEl.value;
-      gEl.innerHTML = db.groups.map(g => `<option value="${g.id}">${g.kind}: ${g.name}</option>`).join("");
-      if (cur && db.groups.some(g => g.id === cur)) gEl.value = cur;
+      const groups = meta.isChild ? db.groups.filter(g => g.kind === "Vít") : db.groups;
+      gEl.innerHTML = groups.map(g => `<option value="${g.id}">${g.kind}: ${g.name}</option>`).join("");
+      if (cur && groups.some(g => g.id === cur)) gEl.value = cur;
       onLineGroupChange(idx);
     }
 
@@ -1016,10 +1114,14 @@
       const sideWrap = document.getElementById(`txSideWrap_${idx}`);
       const sideEl = document.getElementById(`txSide_${idx}`);
       const sizeLabel = document.getElementById(`txSizeLabel_${idx}`);
+      const addScrewBtn = document.getElementById(`btnAddScrew_${idx}`);
       if (!gEl || !sideWrap || !sideEl || !sizeLabel) return;
 
       const gid = gEl.value;
       const g = db.groups.find(x => x.id === gid);
+
+      if (addScrewBtn) addScrewBtn.classList.toggle("hidden", !(txType.value === "OUT" && g?.kind === "Nẹp"));
+
       const groupVars = db.variants.filter(v => v.groupId === gid);
       const sides = Array.from(new Set(groupVars.map(v => v.side).filter(s => s && s !== "N")));
 
@@ -1083,9 +1185,7 @@
         ? matches.map(v => `<option value="${v.id}">${v.code} — ${v.label}</option>`).join("")
         : `<option value="">Không có mã phù hợp</option>`;
 
-      if (preferredVid && matches.some(m => m.id === preferredVid)) {
-        varEl.value = preferredVid;
-      }
+      if (preferredVid && matches.some(m => m.id === preferredVid)) varEl.value = preferredVid;
       updateLineHint(idx);
     }
 
@@ -1095,7 +1195,7 @@
       const fillBtn = document.getElementById(`btnFillGap_${idx}`);
       if (!varEl || !hintEl) return;
       const vid = varEl.value;
-      if (!vid) { hintEl.textContent = ""; return; }
+      if (!vid) { hintEl.textContent = ""; updateTxPreview(); return; }
       const isExtOut = txType.value === "OUT" && txOutMode.value === "EXTERNAL_UNLIMITED";
       const totalStock = batchQty(vid, "ALL", "ALL");
       const par = getPar(vid);
@@ -1105,6 +1205,7 @@
       const extNote = isExtOut ? ` · <span style="color:var(--purple)"><b>Kho ngoài cơ số vô hạn (không trừ tồn)</b> · Đã dùng: <b>${extCount}</b></span>` : "";
       hintEl.innerHTML = `Tồn của bạn: <b>${totalStock}</b> · Cơ số: <b>${par}</b> · Thiếu cơ số: <b>${gap}</b> · Cty nợ: <b style="color:var(--danger)">${debt}</b>${extNote}`;
       if (fillBtn) fillBtn.classList.toggle("hidden", txType.value !== "REPLENISH_PAR" || gap <= 0);
+      updateTxPreview();
     }
 
     function fillLineParGap(idx) {
@@ -1112,7 +1213,7 @@
       const qtyEl = document.getElementById(`txQty_${idx}`);
       if (!varEl || !qtyEl || !varEl.value) return;
       const gap = Math.max(0, getPar(varEl.value) - batchQty(varEl.value, "ALL", "ALL"));
-      if (gap > 0) qtyEl.value = gap;
+      if (gap > 0) { qtyEl.value = gap; updateTxPreview(); }
     }
 
     function switchTab(t) {
@@ -1120,9 +1221,8 @@
         document.getElementById("tab-" + x).classList.toggle("hidden", x !== t);
         document.getElementById("nav-" + x).classList.toggle("active", x === t);
       });
-      for (let i = 0; i < txLineCount; i++) {
-        populateLineGroupSelect(i);
-      }
+      for (let i = 0; i < txLineCount; i++) populateLineGroupSelect(i);
+      if (t === "tx") updateTxPreview();
       if (t === "extcases") { populateExtFilters(); renderExtCases(); }
       if (t === "par") renderParTable();
       if (t === "invoice") renderInvoiceTab();
@@ -1174,9 +1274,7 @@
           const par = getPar(vid);
           const expectedGap = Math.max(0, par - currentTotal);
           const stillShort = Math.max(0, expectedGap - qty);
-          if (stillShort > 0) {
-            db.companyDebt[vid] = Math.max(0, getDebt(vid) - stillShort);
-          }
+          if (stillShort > 0) db.companyDebt[vid] = Math.max(0, getDebt(vid) - stillShort);
         }
       } else if (log.type === "DEBT_ADD") {
         db.companyDebt[vid] = Math.max(0, getDebt(vid) - qty);
@@ -1199,38 +1297,30 @@
       } else if (log.type === "RETURN_BACKUP") {
         addBatchQty(vid, "MAIN", "BACKUP", log.lot || "", log.date, log.exp || "", qty);
       } else if (log.type === "OUT") {
-        if (!ext) {
-          addBatchQty(vid, loc, "COMPANY", log.lot || "", log.date, log.exp || "", qty);
-        }
+        if (!ext) addBatchQty(vid, loc, "COMPANY", log.lot || "", log.date, log.exp || "", qty);
       }
       return { ok: true };
     }
 
     function applySingleLogEffect(params) {
       const { type, loc, targetLoc, isExtOut, vid, qty, date, lot, exp } = params;
-      if (type === "IN_COMPANY") {
-        addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, qty);
-      } else if (type === "REPLENISH_PAR") {
+      if (type === "IN_COMPANY") addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, qty);
+      else if (type === "REPLENISH_PAR") {
         const currentTotal = batchQty(vid, "ALL", "ALL");
         const par = getPar(vid);
         const expectedGap = Math.max(0, par - currentTotal);
         addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, qty);
         const stillShort = Math.max(0, expectedGap - qty);
-        if (stillShort > 0) {
-          db.companyDebt[vid] = getDebt(vid) + stillShort;
-        }
-      } else if (type === "DEBT_ADD") {
-        db.companyDebt[vid] = getDebt(vid) + qty;
-      } else if (type === "DEBT_PAY") {
+        if (stillShort > 0) db.companyDebt[vid] = getDebt(vid) + stillShort;
+      } else if (type === "DEBT_ADD") db.companyDebt[vid] = getDebt(vid) + qty;
+      else if (type === "DEBT_PAY") {
         const debt = getDebt(vid);
         const pay = Math.min(debt, qty);
         db.companyDebt[vid] = Math.max(0, debt - qty);
         addBatchQty(vid, "MAIN", "COMPANY", lot, date, exp, pay || qty);
-      } else if (type === "BORROW") {
-        addBatchQty(vid, "MAIN", "BORROW", lot, date, exp, qty);
-      } else if (type === "IN_BACKUP") {
-        addBatchQty(vid, "MAIN", "BACKUP", lot, date, exp, qty);
-      } else if (type === "TRANSFER") {
+      } else if (type === "BORROW") addBatchQty(vid, "MAIN", "BORROW", lot, date, exp, qty);
+      else if (type === "IN_BACKUP") addBatchQty(vid, "MAIN", "BACKUP", lot, date, exp, qty);
+      else if (type === "TRANSFER") {
         const taken = deductFEFO(vid, "MAIN", qty);
         if (!taken) return { ok: false, msg: "Kho tổng không đủ tồn để điều chuyển!" };
         taken.forEach(t => addBatchQty(vid, targetLoc, t.source, t.lot, date, t.exp, t.qty));
@@ -1280,9 +1370,7 @@
       const endTime = type === "OUT" ? txEndTime.value : "";
       const isSpecialDay = type === "OUT" ? txSpecialDay.checked : false;
       const specialMultChoice = type === "OUT" ? (Number(txSpecialMult.value) === 1 ? 1 : 3) : 3;
-      const feeMultiplier = type === "OUT"
-        ? computeScheduleMultiplier(date, isSpecialDay, specialMultChoice, startTime, endTime)
-        : 1;
+      const feeMultiplier = type === "OUT" ? computeScheduleMultiplier(date, isSpecialDay, specialMultChoice, startTime, endTime) : 1;
 
       const backupBatches = JSON.parse(JSON.stringify(db.batches));
       const backupDebt = JSON.parse(JSON.stringify(db.companyDebt));
@@ -1293,14 +1381,9 @@
         targetLogsToEdit = db.logs.filter(x => editingLogIds.includes(x.id));
         const firstIdx = db.logs.findIndex(x => editingLogIds.includes(x.id));
         insertIndex = firstIdx !== -1 ? firstIdx : 0;
-
         for (const oldL of targetLogsToEdit) {
           const rev = revertSingleLogEffect(oldL);
-          if (!rev.ok) {
-            db.batches = backupBatches;
-            db.companyDebt = backupDebt;
-            return alert(rev.msg);
-          }
+          if (!rev.ok) { db.batches = backupBatches; db.companyDebt = backupDebt; return alert(rev.msg); }
         }
       }
 
@@ -1316,11 +1399,7 @@
         const unitPrice = g ? (g.price || 0) : 0;
 
         const applied = applySingleLogEffect({ type, loc, targetLoc, isExtOut, vid: ln.vid, qty, date, lot, exp });
-        if (!applied.ok) {
-          db.batches = backupBatches;
-          db.companyDebt = backupDebt;
-          return alert(applied.msg);
-        }
+        if (!applied.ok) { db.batches = backupBatches; db.companyDebt = backupDebt; return alert(applied.msg); }
 
         const finalLoc = isExtOut ? "EXT_POOL" : loc;
         const combinedPartner = isExtOut
@@ -1330,27 +1409,12 @@
         const prevEntry = targetLogsToEdit[i] || targetLogsToEdit[0] || null;
         createdEntries.push({
           id: prevEntry ? prevEntry.id : ("l" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5)),
-          type,
-          loc: finalLoc,
-          targetLoc: type === "TRANSFER" ? targetLoc : "",
+          type, loc: finalLoc, targetLoc: type === "TRANSFER" ? targetLoc : "",
           outSource: type === "OUT" ? (isExtOut ? "EXTERNAL_UNLIMITED" : "OWN") : "",
-          extHolder,
-          extHosp,
-          doctor,
-          dept,
-          startTime,
-          endTime,
-          isSpecialDay,
-          specialMultChoice,
-          feeMultiplier,
-          variantId: ln.vid,
-          qty,
-          unitPrice,
-          date,
-          lot,
-          exp,
-          orderId,
-          partner: combinedPartner,
+          extHolder, extHosp, doctor, dept, startTime, endTime, isSpecialDay, specialMultChoice, feeMultiplier,
+          variantId: ln.vid, qty, unitPrice, date, lot, exp, orderId, partner: combinedPartner,
+          isChildScrew: Boolean(ln.isChild),
+          parentPlateIdx: ln.isChild ? ln.parentIdx : -1,
           editedAt: editedAtStamp || (prevEntry?.editedAt || "")
         });
       }
@@ -1359,16 +1423,13 @@
         const remaining = db.logs.filter(x => !editingLogIds.includes(x.id));
         remaining.splice(insertIndex, 0, ...createdEntries);
         db.logs = remaining;
-        editingLogIds = [];
-        editingOrderId = "";
-        txFormTitle.textContent = "Phiếu Kho tổng · Cơ số · Mượn · Dự phòng · Điều chuyển · Xuất mổ";
-        btnSubmitTx.textContent = "Lưu phiếu";
-        btnCancelEdit.classList.add("hidden");
+        cancelEditLog();
       } else {
         db.logs.unshift(...createdEntries);
       }
 
       txPartner.value = "";
+      txLineMeta = [{ isChild: false, parentIdx: -1 }];
       renderTxLineInputs(1);
       onTxTypeChange();
       save();
@@ -1410,7 +1471,11 @@
       txOrderId.value = log.orderId || "";
       txPartner.value = log.partner || "";
 
-      renderTxLineInputs(groupLogs.length);
+      const metaOverride = groupLogs.map(l => ({
+        isChild: Boolean(l.isChildScrew),
+        parentIdx: typeof l.parentPlateIdx === "number" ? l.parentPlateIdx : -1
+      }));
+      renderTxLineInputs(groupLogs.length, metaOverride);
       onTxTypeChange();
 
       groupLogs.forEach((itemLog, idx) => {
@@ -1429,6 +1494,7 @@
         if (eEl) eEl.value = itemLog.exp || "";
       });
 
+      updateTxPreview();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1438,6 +1504,7 @@
       txFormTitle.textContent = "Phiếu Kho tổng · Cơ số · Mượn · Dự phòng · Điều chuyển · Xuất mổ";
       btnSubmitTx.textContent = "Lưu phiếu";
       btnCancelEdit.classList.add("hidden");
+      txLineMeta = [{ isChild: false, parentIdx: -1 }];
       renderTxLineInputs(1);
       onTxTypeChange();
     }
@@ -1451,11 +1518,7 @@
       const backupBatches = JSON.parse(JSON.stringify(db.batches));
       const backupDebt = JSON.parse(JSON.stringify(db.companyDebt));
       const rev = revertSingleLogEffect(log);
-      if (!rev.ok) {
-        db.batches = backupBatches;
-        db.companyDebt = backupDebt;
-        return alert(rev.msg);
-      }
+      if (!rev.ok) { db.batches = backupBatches; db.companyDebt = backupDebt; return alert(rev.msg); }
 
       db.logs.splice(idx, 1);
       if (editingLogIds.includes(logId)) cancelEditLog();
@@ -1546,9 +1609,7 @@
     }
 
     function batchQty(vid, scope, source) {
-      if (scope === "EXT_POOL") {
-        return db.logs.filter(l => isExtLog(l) && l.variantId === vid).reduce((s,l) => s + Number(l.qty || 0), 0);
-      }
+      if (scope === "EXT_POOL") return db.logs.filter(l => isExtLog(l) && l.variantId === vid).reduce((s,l) => s + Number(l.qty || 0), 0);
       return db.batches
         .filter(b => b.variantId === vid && b.loc !== "EXT_POOL" && (scope === "ALL" || b.loc === scope) && (source === "ALL" || b.source === source))
         .reduce((s,b) => s + b.qty, 0);
@@ -1571,6 +1632,15 @@
       return `${wkName} · ×${mult}`;
     }
 
+    function formatFeeSubtext(ord) {
+      if (ord.onlyRegularScrews) return "Xuất riêng vít thường (0đ)";
+      const parts = [];
+      if (ord.upperPlateQty > 0) parts.push(`${ord.upperPlateQty} nẹp trên ×250k`);
+      if (ord.lowerPlateQty > 0) parts.push(`${ord.lowerPlateQty} nẹp dưới ×350k`);
+      if (ord.cannulatedQty > 0) parts.push(`${ord.cannulatedQty} vít rỗng ×100k`);
+      return `${parts.join(" + ") || "0đ"}${ord.multiplier > 1 ? ` (×${ord.multiplier})` : ""}`;
+    }
+
     function buildOrders(includeExt = true) {
       const map = new Map();
       const priceMap = Object.fromEntries(db.groups.map(g => [g.id, g.price || 0]));
@@ -1585,31 +1655,15 @@
         const key = `${l.date}__${ext ? "EXT" : "OWN"}__${loc}__${orderKeyPart}`;
         if (!map.has(key)) {
           map.set(key, {
-            key,
-            date:l.date,
-            loc,
-            isExt: ext,
-            holders: new Set(),
-            doctors: new Set(),
-            depts: new Set(),
-            editedAts: new Set(),
-            startTime: l.startTime || "",
-            endTime: l.endTime || "",
-            scheduleTag: getScheduleBadgeText(l),
-            multiplier: resolveLogMultiplier(l),
-            orderId:l.orderId || "(Chưa đặt mã đơn)",
-            partner:l.partner || "",
-            lines:[],
-            extSubtotal:0,
-            ownSubtotal:0,
-            subtotal:0,
-            cannulatedQty:0,
-            onlyRegularScrews:false,
-            onlyCannulated:false,
-            hasPlate:false,
-            baseFee:0,
-            bonusFee:0,
-            totalFee:0
+            key, date:l.date, loc, isExt: ext,
+            holders: new Set(), doctors: new Set(), depts: new Set(), editedAts: new Set(),
+            startTime: l.startTime || "", endTime: l.endTime || "",
+            scheduleTag: getScheduleBadgeText(l), multiplier: resolveLogMultiplier(l),
+            orderId:l.orderId || "(Chưa đặt mã đơn)", partner:l.partner || "",
+            lines:[], extSubtotal:0, ownSubtotal:0, subtotal:0,
+            cannulatedQty:0, lowerPlateQty:0, upperPlateQty:0,
+            onlyRegularScrews:false, onlyCannulated:false, hasPlate:false,
+            baseFee:0, bonusFee:0, totalFee:0
           });
         }
         const ord = map.get(key);
@@ -1620,14 +1674,8 @@
         if (!ord.startTime && l.startTime) ord.startTime = l.startTime;
         if (!ord.endTime && l.endTime) ord.endTime = l.endTime;
         const lineMult = resolveLogMultiplier(l);
-        if (lineMult > ord.multiplier) {
-          ord.multiplier = lineMult;
-          ord.scheduleTag = getScheduleBadgeText(l);
-        }
-
-        if (l.partner && !ord.partner.includes(l.partner)) {
-          ord.partner = ord.partner ? `${ord.partner} · ${l.partner}` : l.partner;
-        }
+        if (lineMult > ord.multiplier) { ord.multiplier = lineMult; ord.scheduleTag = getScheduleBadgeText(l); }
+        if (l.partner && !ord.partner.includes(l.partner)) ord.partner = ord.partner ? `${ord.partner} · ${l.partner}` : l.partner;
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
         const unitPrice = l.unitPrice != null ? l.unitPrice : (g ? priceMap[g.id] : 0);
@@ -1644,13 +1692,7 @@
         ord.deptsList = Array.from(ord.depts);
         ord.editedAtText = Array.from(ord.editedAts).slice(-1)[0] || "";
         const feeCalc = computeOrderFeeDetails(ord.lines, ord.subtotal, ord.multiplier);
-        ord.cannulatedQty = feeCalc.cannulatedQty;
-        ord.onlyRegularScrews = feeCalc.onlyRegularScrews;
-        ord.onlyCannulated = feeCalc.onlyCannulated;
-        ord.hasPlate = feeCalc.hasPlate;
-        ord.baseFee = feeCalc.baseFee;
-        ord.bonusFee = feeCalc.bonusFee;
-        ord.totalFee = feeCalc.totalFee;
+        Object.assign(ord, feeCalc);
       });
       return list;
     }
@@ -1665,12 +1707,8 @@
     function renderExtCases() {
       populateExtFilters();
       const y = extYear.value, m = extMonth.value, holderF = extHolderFilter.value;
-
       const extLogs = db.logs.filter(isExtLog);
-      const activeCaseSignatures = new Set(
-        extLogs.map(l => `${l.date}__${(l.orderId || "").trim() || l.id}`)
-      );
-
+      const activeCaseSignatures = new Set(extLogs.map(l => `${l.date}__${(l.orderId || "").trim() || l.id}`));
       const casesMap = new Map();
       const priceMap = Object.fromEntries(db.groups.map(g => [g.id, g.price || 0]));
 
@@ -1679,24 +1717,11 @@
         if (!activeCaseSignatures.has(sig)) return;
         if (!casesMap.has(sig)) {
           casesMap.set(sig, {
-            sig,
-            date: l.date,
-            orderId: l.orderId || "(Chưa đặt mã đơn)",
-            holders: new Set(),
-            doctors: new Set(),
-            depts: new Set(),
-            notes: new Set(),
-            editedAts: new Set(),
-            startTime: l.startTime || "",
-            endTime: l.endTime || "",
-            scheduleTag: getScheduleBadgeText(l),
-            multiplier: resolveLogMultiplier(l),
-            extLines: [],
-            ownLines: [],
-            allLines: [],
-            subtotal: 0,
-            extSubtotal: 0,
-            ownSubtotal: 0
+            sig, date: l.date, orderId: l.orderId || "(Chưa đặt mã đơn)",
+            holders: new Set(), doctors: new Set(), depts: new Set(), notes: new Set(), editedAts: new Set(),
+            startTime: l.startTime || "", endTime: l.endTime || "",
+            scheduleTag: getScheduleBadgeText(l), multiplier: resolveLogMultiplier(l),
+            extLines: [], ownLines: [], allLines: [], subtotal: 0, extSubtotal: 0, ownSubtotal: 0
           });
         }
         const c = casesMap.get(sig);
@@ -1707,11 +1732,7 @@
         if (!c.startTime && l.startTime) c.startTime = l.startTime;
         if (!c.endTime && l.endTime) c.endTime = l.endTime;
         const lineMult = resolveLogMultiplier(l);
-        if (lineMult > c.multiplier) {
-          c.multiplier = lineMult;
-          c.scheduleTag = getScheduleBadgeText(l);
-        }
-
+        if (lineMult > c.multiplier) { c.multiplier = lineMult; c.scheduleTag = getScheduleBadgeText(l); }
         if (l.partner) c.notes.add(l.partner);
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
@@ -1719,13 +1740,8 @@
         const lineTotal = unitPrice * l.qty;
         const item = { ...l, code: v?.code || "", groupName: g?.name || "", specLabel: v?.label || "", qty: l.qty, lineTotal };
         c.allLines.push(item);
-        if (isExtLog(l)) {
-          c.extLines.push(item);
-          c.extSubtotal += lineTotal;
-        } else {
-          c.ownLines.push(item);
-          c.ownSubtotal += lineTotal;
-        }
+        if (isExtLog(l)) { c.extLines.push(item); c.extSubtotal += lineTotal; }
+        else { c.ownLines.push(item); c.ownSubtotal += lineTotal; }
         c.subtotal += lineTotal;
       });
 
@@ -1734,31 +1750,20 @@
           const [oy, om] = (c.date || "").split("-");
           if (y && oy !== y) return false;
           if (m && om !== m) return false;
-          if (holderF) {
-            const matchesHolder = c.holders.has(holderF) || Array.from(c.notes).some(n => n.includes(holderF));
-            if (!matchesHolder) return false;
-          }
+          if (holderF && !(c.holders.has(holderF) || Array.from(c.notes).some(n => n.includes(holderF)))) return false;
           return true;
         })
         .sort((a,b) => b.date.localeCompare(a.date))
         .map(c => {
           const feeCalc = computeOrderFeeDetails(c.allLines, c.subtotal, c.multiplier);
-          c.baseFee = feeCalc.baseFee;
-          c.bonusFee = feeCalc.bonusFee;
-          c.totalFee = feeCalc.totalFee;
-          c.onlyRegularScrews = feeCalc.onlyRegularScrews;
-          c.onlyCannulated = feeCalc.onlyCannulated;
-          c.hasPlate = feeCalc.hasPlate;
+          Object.assign(c, feeCalc);
           c.editedAtText = Array.from(c.editedAts).slice(-1)[0] || "";
           return c;
         });
 
-      const totalRev = filteredCases.reduce((s,c) => s + c.subtotal, 0);
-      const totalFee = filteredCases.reduce((s,c) => s + c.totalFee, 0);
-
       extCases.textContent = filteredCases.length;
-      extRev.textContent = fmtMoney(totalRev);
-      extFee.textContent = fmtMoney(totalFee);
+      extRev.textContent = fmtMoney(filteredCases.reduce((s,c) => s + c.subtotal, 0));
+      extFee.textContent = fmtMoney(filteredCases.reduce((s,c) => s + c.totalFee, 0));
 
       extBody.innerHTML = filteredCases.length
         ? filteredCases.map(c => {
@@ -1767,23 +1772,18 @@
             const deptText = Array.from(c.depts).join(", ");
             const timeText = (c.startTime || c.endTime) ? `${c.startTime || "?"}–${c.endTime || "?"}` : "";
             const notesText = Array.from(c.notes).filter(n => !Array.from(c.holders).some(h => n === `Hỗ trợ: ${h}`)).join(" · ");
-            const extHtml = c.extLines.map(ln => `<div><span class="badge backup-b">Kho ngoài</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("");
+            const extHtml = c.extLines.map(ln => `<div>${ln.isChildScrew ? "↳ " : ""}<span class="badge backup-b">Kho ngoài</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("");
             const ownHtml = c.ownLines.length
-              ? `<div style="margin-top:4px;">${c.ownLines.map(ln => `<div><span class="badge info">Cơ số của bạn</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("")}</div>`
+              ? `<div style="margin-top:4px;">${c.ownLines.map(ln => `<div>${ln.isChildScrew ? "↳ " : ""}<span class="badge info">Cơ số của bạn</span> <b>${ln.code}</b> · ${ln.groupName} (${ln.specLabel}) × <b>${ln.qty}</b></div>`).join("")}</div>`
               : "";
             const editNote = c.editedAtText ? `<div class="muted" style="color:var(--accent)">Đã sửa: ${c.editedAtText}</div>` : "";
-            const feeSub = c.onlyRegularScrews
-              ? "Xuất riêng vít thường (0đ)"
-              : c.onlyCannulated
-                ? `Chỉ vít rỗng (${fmtMoney(c.bonusFee)})`
-                : `Ca ${fmtMoney(c.baseFee)} (×${c.multiplier})${c.bonusFee ? ` + Vít rỗng ${fmtMoney(c.bonusFee)}` : ""}`;
             return `<tr>
               <td><b>${c.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div style="margin-top:3px;"><span class="badge warn">${c.scheduleTag}</span></div>${editNote}</td>
               <td><b>${c.orderId}</b>${docText ? `<div class="muted">BS: ${docText}</div>` : ""}${deptText ? `<div class="muted">Khoa: ${deptText}</div>` : ""}${c.ownLines.length ? '<div class="muted">Có dùng kèm cơ số của bạn</div>' : ""}</td>
               <td>${holderBadges || '<span class="muted">Chưa chọn tên</span>'}${notesText ? `<div class="muted" style="margin-top:3px;">${notesText}</div>` : ""}</td>
               <td>${extHtml}${ownHtml}</td>
               <td class="num"><b>${fmtMoney(c.subtotal)}</b>${c.ownLines.length ? `<div class="muted">Ngoài: ${fmtMoney(c.extSubtotal)} · Của bạn: ${fmtMoney(c.ownSubtotal)}</div>` : ""}</td>
-              <td class="num"><b style="color:var(--ok);">${fmtMoney(c.totalFee)}</b><div class="muted">${feeSub}</div></td>
+              <td class="num"><b style="color:var(--ok);">${fmtMoney(c.totalFee)}</b><div class="muted">${formatFeeSubtext(c)}</div></td>
             </tr>`;
           }).join("")
         : '<tr><td colspan="6" class="muted">Chưa có ca mổ nào dùng kho cơ số vô hạn theo bộ lọc.</td></tr>';
@@ -1806,18 +1806,13 @@
       const editText = ord.editedAtText ? ` · Cập nhật lúc: <b>${ord.editedAtText}</b>` : "";
       const rows = ord.lines.map((ln, i) => `
         <tr>
-          <td>${i+1}</td>
-          <td><b>${ln.code}</b><div class="muted">${ln.groupName} · ${ln.specLabel}${ln.isExtLine ? " · [Kho ngoài]" : ""}</div></td>
+          <td>${ln.isChildScrew ? "↳" : i+1}</td>
+          <td style="${ln.isChildScrew ? "padding-left:18px;" : ""}"><b>${ln.code}</b><div class="muted">${ln.groupName} · ${ln.specLabel}${ln.isExtLine ? " · [Kho ngoài]" : ""}</div></td>
           <td>${ln.lot || "-"}<div class="muted">${ln.exp || "-"}</div></td>
           <td class="num">${ln.qty}</td>
           <td class="num">${fmtMoney(ln.unitPrice)}</td>
           <td class="num"><b>${fmtMoney(ln.lineTotal)}</b></td>
         </tr>`).join("");
-      const feeLine = ord.onlyRegularScrews
-        ? `<div class="muted">Xuất riêng vít thường: không tính công ca (0đ)</div>`
-        : ord.onlyCannulated
-          ? `<div class="muted">Xuất riêng vít rỗng (không tính ngưỡng 23tr): ${fmtMoney(ord.bonusFee)} đ</div>`
-          : `<div class="muted">Công ca (×${ord.multiplier}): ${fmtMoney(ord.baseFee)} đ${ord.bonusFee ? ` + Vít rỗng: ${fmtMoney(ord.bonusFee)} đ` : ""}</div>`;
       invoicePreview.innerHTML = `
         <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:10px;">
           <div>
@@ -1830,7 +1825,7 @@
         <table><thead><tr><th>#</th><th>Sản phẩm</th><th>Lot/HSD</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
         <div style="margin-top:12px;text-align:right;font-size:14px;">
           <div>Tổng tiền hàng: <b>${fmtMoney(ord.subtotal)} đ</b></div>
-          ${feeLine}
+          <div class="muted">Chi tiết công: ${formatFeeSubtext(ord)}</div>
           <div style="color:var(--ok);">Tổng tiền công: <b>${fmtMoney(ord.totalFee)} đ</b></div>
         </div>`;
     }
@@ -1839,7 +1834,7 @@
       const ord = buildOrders(true).find(o => o.key === invSelect.value);
       if (!ord) return alert("Chưa có hóa đơn.");
       const rows = [["HOA DON", ord.orderId, ord.date, LOC_NAMES[ord.loc] || ord.loc, ord.doctorsList?.join(", ") || "", ord.deptsList?.join(", ") || "", ord.editedAtText || ""], ["STT","Ma","Ten","Quy cach","Lot","SL","Don gia","Thanh tien"]];
-      ord.lines.forEach((ln, i) => rows.push([i+1, ln.code, ln.groupName, ln.specLabel, ln.lot || "-", ln.qty, ln.unitPrice, ln.lineTotal]));
+      ord.lines.forEach((ln, i) => rows.push([ln.isChildScrew ? "vit-kem" : i+1, ln.code, ln.groupName, ln.specLabel, ln.lot || "-", ln.qty, ln.unitPrice, ln.lineTotal]));
       rows.push(["","","","","","","Tong hang", ord.subtotal], ["","","","","","","Tong cong", ord.totalFee]);
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
@@ -1905,18 +1900,13 @@
             const deptText = o.deptsList?.length ? ` · Khoa: ${o.deptsList.join(", ")}` : "";
             const timeText = (o.startTime || o.endTime) ? `${o.startTime || "?"}–${o.endTime || "?"}` : "";
             const editNote = o.editedAtText ? `<div class="muted" style="color:var(--accent)">Sửa: ${o.editedAtText}</div>` : "";
-            const baseText = o.onlyRegularScrews
-              ? `0 <span class="muted">(vít thường)</span>`
-              : o.onlyCannulated
-                ? `0 <span class="muted">(không tính 23tr)</span>`
-                : `${fmtMoney(o.baseFee)} <span class="muted">(×${o.multiplier})</span>`;
             return `<tr>
               <td><b>${o.date}</b>${timeText ? `<div class="muted">${timeText}</div>` : ""}<div class="muted">${o.scheduleTag}</div>${editNote}</td>
               <td><b>${o.orderId}</b><div class="muted">${LOC_NAMES[o.loc] || o.loc}${docText}${deptText}</div></td>
               <td class="num">${fmtMoney(o.subtotal)}</td>
-              <td class="num">${baseText}</td>
+              <td class="num">${fmtMoney(o.baseFee)} <div class="muted">×${o.multiplier}</div></td>
               <td class="num">${o.bonusFee ? fmtMoney(o.bonusFee) : "0"}</td>
-              <td class="num"><b style="color:var(--ok);">${fmtMoney(o.totalFee)}</b></td>
+              <td class="num"><b style="color:var(--ok);">${fmtMoney(o.totalFee)}</b><div class="muted">${formatFeeSubtext(o)}</div></td>
             </tr>`;
           }).join("")
         : '<tr><td colspan="6" class="muted">Không có ca mổ nào.</td></tr>';
@@ -1939,9 +1929,7 @@
     }
 
     function render() {
-      for (let i = 0; i < txLineCount; i++) {
-        populateLineGroupSelect(i);
-      }
+      for (let i = 0; i < txLineCount; i++) populateLineGroupSelect(i);
       renderKpiOnly();
       const scope = stockScope.value, source = stockSource.value;
       const q = (searchInput.value || "").toLowerCase();
@@ -2019,7 +2007,7 @@
         const editLine = l.editedAt ? `<div class="muted" style="color:var(--accent)">Sửa lúc: ${l.editedAt}</div>` : "";
         return `<tr>
           <td>${l.date}${editLine}</td><td>${typeBadge(l)}</td><td>${locText}</td>
-          <td><b>${v ? v.code : ""}</b><div class="muted">${g ? g.name : ""} · ${v ? v.label : ""}</div></td>
+          <td>${l.isChildScrew ? "↳ " : ""}<b>${v ? v.code : ""}</b><div class="muted">${g ? g.name : ""} · ${v ? v.label : ""}</div></td>
           <td>${l.qty}</td>
           <td>${metaParts || "-"}<div class="muted">${l.lot ? "Lot: " + l.lot : ""}${l.partner ? (l.lot ? " · " : "") + l.partner : ""}</div></td>
           <td style="white-space:nowrap;">
@@ -2061,7 +2049,7 @@
     }
 
     function exportCSV() {
-      const rows = [["Date","EditedAt","Type","OutSource","Holder","Doctor","Dept","StartTime","EndTime","SpecialDay","Multiplier","Loc","TargetLoc","OrderId","Code","Group","Spec","Qty","Lot","Exp","Partner"]];
+      const rows = [["Date","EditedAt","Type","OutSource","Holder","Doctor","Dept","StartTime","EndTime","SpecialDay","Multiplier","Loc","TargetLoc","OrderId","Code","Group","Spec","Qty","Lot","Exp","Partner","IsChildScrew"]];
       db.logs.forEach(l => {
         const v = db.variants.find(x => x.id === l.variantId);
         const g = v ? db.groups.find(x => x.id === v.groupId) : null;
@@ -2069,7 +2057,7 @@
           l.date, l.editedAt||"", l.type, l.outSource||"", l.extHolder||"", l.doctor||"", l.dept||"",
           l.startTime||"", l.endTime||"", l.isSpecialDay ? "1" : "0", resolveLogMultiplier(l),
           LOC_NAMES[l.loc]||"", LOC_NAMES[l.targetLoc]||"", l.orderId||"",
-          v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot || "-", l.exp||"", l.partner||""
+          v?.code||"", g?.name||"", v?.label||"", l.qty, l.lot || "-", l.exp||"", l.partner||"", l.isChildScrew ? "1" : "0"
         ]);
       });
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
